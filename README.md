@@ -148,7 +148,7 @@ src/
 | `/books/:bookId` | Autenticado | Detalle del libro, sinopsis y botón de lectura/reanudación |
 | `/reader/book/:bookId` | Autenticado | Lector EPUB interactivo con modo doble página, temas y notas |
 | `/profile` | Autenticado | Perfil de usuario, nivel de XP, eventos activos e historial de lectura |
-| `/admin` | Admin | Panel de carga y administración de mangas, volúmenes y libros EPUB |
+| `/admin` | Admin | Panel de carga y administración de mangas, volúmenes y libros EPUB. Un manga se puede eliminar desde su estudio ("Zona de peligro"): se pide escribir el título y se restan la XP, el nivel y el tiempo de lectura que generó a cada lector |
 | `/promote` | Admin | Herramienta para promover usuarios al rol de Administrador |
 
 ---

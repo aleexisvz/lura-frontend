@@ -257,6 +257,36 @@ export async function updateManga(payload: {
   });
 }
 
+export type DeleteMangaResult = {
+  id: string;
+  title: string;
+  usersAffected: number;
+  xpRemoved: number;
+  secondsRemoved: number;
+  sessionsRemoved: number;
+  // False when the manga is gone but its files could not be removed from storage.
+  storageCleaned: boolean;
+};
+
+export async function deleteManga(mangaId: string): Promise<DeleteMangaResult> {
+  // Removing the files from storage can take well over the default 15 seconds for a big manga.
+  const value = await apiClient.request(`/manga/${mangaId}`, {
+    method: "DELETE",
+    timeoutMs: 120000,
+  });
+  const source = unwrapObject(value);
+
+  return {
+    id: pickString(source, ["id"], mangaId),
+    title: pickString(source, ["title"]),
+    usersAffected: pickNumber(source, ["usersAffected"]),
+    xpRemoved: pickNumber(source, ["xpRemoved"]),
+    secondsRemoved: pickNumber(source, ["secondsRemoved"]),
+    sessionsRemoved: pickNumber(source, ["sessionsRemoved"]),
+    storageCleaned: source.storageCleaned !== false,
+  };
+}
+
 export async function createVolume(payload: { mangaId: string; title?: string; number: number }) {
   const { mangaId, ...body } = payload;
   return apiClient.request(`/manga/${mangaId}/volumes`, {
