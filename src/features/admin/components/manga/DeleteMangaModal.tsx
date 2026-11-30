@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Manga } from "@/types/domain";
 import { deleteManga } from "@/features/manga/api";
 import { ErrorBox } from "@/components/ErrorBox";
+import { ApiError } from "@/lib/apiClient";
 
 interface DeleteMangaModalProps {
   manga: Manga;
@@ -30,7 +31,21 @@ export function DeleteMangaModal({ manga, onClose, onDeleted }: DeleteMangaModal
   const queryClient = useQueryClient();
   const [confirmation, setConfirmation] = useState("");
 
-  const deleteMutation = useMutation({ mutationFn: deleteManga });
+  const attempts = useRef(0);
+
+  const deleteMutation = useMutation({
+    mutationFn: (mangaId: string) => {
+      attempts.current += 1;
+      return deleteManga(mangaId);
+    },
+    // A first attempt can be lost to a timeout after the server already deleted the manga. The retry
+    // then gets "not found", which means the work is done, so move on instead of showing an error.
+    onError: (error) => {
+      if (attempts.current > 1 && error instanceof ApiError && error.status === 404) {
+        void finish();
+      }
+    },
+  });
   const result = deleteMutation.data;
   const isMatch = confirmation.trim() === manga.title.trim();
 

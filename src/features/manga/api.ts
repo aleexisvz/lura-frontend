@@ -269,7 +269,11 @@ export type DeleteMangaResult = {
 };
 
 export async function deleteManga(mangaId: string): Promise<DeleteMangaResult> {
-  const value = await apiClient.request(`/manga/${mangaId}`, { method: "DELETE" });
+  // Removing the files from storage can take well over the default 15 seconds for a big manga.
+  const value = await apiClient.request(`/manga/${mangaId}`, {
+    method: "DELETE",
+    timeoutMs: 120000,
+  });
   const source = unwrapObject(value);
 
   return {

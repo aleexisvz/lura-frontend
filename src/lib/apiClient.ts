@@ -5,6 +5,8 @@ import { ApiErrorPayload } from "@/types/api";
 type RequestOptions = Omit<RequestInit, "body"> & {
   auth?: boolean;
   body?: unknown;
+  // Overrides the default timeout for a request that is known to be slow, such as deleting a manga.
+  timeoutMs?: number;
 };
 
 type UnauthorizedHandler = () => void;
@@ -25,8 +27,8 @@ export class ApiError extends Error {
 // How long a request may take, response body included, before it is abandoned.
 const REQUEST_TIMEOUT_MS = 15000;
 
-function withTimeout(signal?: AbortSignal | null): AbortSignal {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+function withTimeout(signal?: AbortSignal | null, timeoutMs = REQUEST_TIMEOUT_MS): AbortSignal {
+  const timeout = AbortSignal.timeout(timeoutMs);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
@@ -97,7 +99,7 @@ class ApiClient {
   }
 
   private async execute(path: string, options: RequestOptions): Promise<Response> {
-    const { auth = true, body, headers, ...rest } = options;
+    const { auth = true, body, headers, timeoutMs, ...rest } = options;
     const token = getToken();
     const finalHeaders = new Headers(headers);
 
@@ -115,7 +117,7 @@ class ApiClient {
 
     // A request that never answers would leave its screen loading forever, so give up after a while.
     // Uploads are exempt: a big file on a slow connection can legitimately take longer.
-    const signal = isFormData ? rest.signal : withTimeout(rest.signal);
+    const signal = isFormData ? rest.signal : withTimeout(rest.signal, timeoutMs);
 
     let response: Response;
     try {
