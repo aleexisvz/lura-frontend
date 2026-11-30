@@ -11,17 +11,21 @@ import {
 } from "@/features/manga/api";
 import { VolumePagesUploader } from "./VolumePagesUploader";
 import { ErrorBox } from "@/components/ErrorBox";
+import { DeleteMangaModal } from "./DeleteMangaModal";
 
 interface MangaStudioWorkspaceProps {
   manga: Manga;
   availableTags: Tag[];
   onBackToList?: () => void;
+  // Called after the manga is deleted, so the parent can pick another one.
+  onDeleted?: () => void;
 }
 
 export function MangaStudioWorkspace({
   manga,
   availableTags,
   onBackToList,
+  onDeleted,
 }: MangaStudioWorkspaceProps) {
   const queryClient = useQueryClient();
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -37,6 +41,7 @@ export function MangaStudioWorkspace({
   );
   const [isEditingMetadata, setIsEditingMetadata] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   // Volume addition state
   const [isAddingVolume, setIsAddingVolume] = useState(false);
@@ -340,6 +345,20 @@ export function MangaStudioWorkspace({
               </div>
             </form>
           )}
+
+          <div className="studio-danger-zone">
+            <span className="info-label">Zona de peligro</span>
+            <p className="muted-text">
+              Elimina el manga, su progreso y la XP que generó a los lectores.
+            </p>
+            <button
+              type="button"
+              className="danger-button w-full"
+              onClick={() => setIsDeleteOpen(true)}
+            >
+              Eliminar manga
+            </button>
+          </div>
         </div>
 
         {/* Right Column: Volumes Manager */}
@@ -579,6 +598,14 @@ export function MangaStudioWorkspace({
           </div>
         </div>
       </div>
+
+      {isDeleteOpen && (
+        <DeleteMangaModal
+          manga={manga}
+          onClose={() => setIsDeleteOpen(false)}
+          onDeleted={() => onDeleted?.()}
+        />
+      )}
     </div>
   );
 }

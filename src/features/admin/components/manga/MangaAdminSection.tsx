@@ -197,6 +197,7 @@ export function MangaAdminSection({ tags }: MangaAdminSectionProps) {
               key={selectedManga.id}
               manga={selectedManga}
               availableTags={tags}
+              onDeleted={() => setSelectedMangaId(null)}
             />
           ) : (
             <div className="no-manga-selected card">

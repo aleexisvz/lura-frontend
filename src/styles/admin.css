@@ -1885,3 +1885,45 @@
   50% { transform: scale(1.2); }
 }
 
+/* Delete manga */
+.studio-danger-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--danger-border);
+}
+
+.studio-danger-zone p {
+  margin: 0;
+}
+
+.delete-manga-modal {
+  max-width: 520px;
+}
+
+.delete-manga-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.delete-manga-body p {
+  margin: 0;
+}
+
+.delete-manga-summary {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.delete-manga-footer {
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
