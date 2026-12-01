@@ -9,7 +9,7 @@ import {
   unwrapArray,
   unwrapObject,
 } from "@/lib/adapters";
-import { Manga, MangaPage, MangaProgress, RecentReader, Tag, Volume } from "@/types/domain";
+import { Manga, MangaPage, MangaProgress, RecentReader, Tag, Volume, VolumePlan } from "@/types/domain";
 
 function adaptTags(source: Record<string, unknown>) {
   const tagsValue = source.tags;
@@ -359,5 +359,20 @@ export async function getMangaReaders(mangaId: string): Promise<RecentReader[]> 
       readingXpTotal: Math.max(0, pickNumber(source, ["readingXpTotal"], 0)),
       lastReadAt: pickString(source, ["lastReadAt"], ""),
     };
+  });
+}
+
+// Asks the backend which volume each chapter belongs to, using MangaDex and AniList. Sends only chapter
+// numbers; the images never leave the browser.
+export async function getVolumePlan(payload: {
+  title?: string;
+  mangadex?: string;
+  chapters: string[];
+}) {
+  return apiClient.request<VolumePlan>("/ingestion/volume-plan", {
+    method: "POST",
+    body: payload,
+    // MangaDex is rate limited to a few requests per second and AniList can be slow.
+    timeoutMs: 45000,
   });
 }
