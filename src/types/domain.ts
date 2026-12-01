@@ -243,3 +243,41 @@ export type UserRankingItem = {
   readingXpTotal: number;
   readingTimeTotalSeconds: number;
 };
+
+// Plan that says which volume each chapter of a series downloaded by chapters belongs to.
+export type VolumePlanStatus = "complete" | "missing_extras" | "partial" | "estimated";
+
+export type VolumePlanAssignment = "exact" | "base" | "interpolated" | "estimated";
+
+export type VolumePlanVolume = {
+  number: number;
+  status: VolumePlanStatus;
+  isLastKnown: boolean;
+  missingChapters: string[];
+  chapters: { chapter: string; assignment: VolumePlanAssignment }[];
+};
+
+export type VolumePlanWarning = {
+  code: string;
+  severity: "info" | "warning";
+  message: string;
+};
+
+export type VolumePlan = {
+  source: "mangadex" | "estimated" | "none";
+  mangadex: { id: string; title: string; url: string } | null;
+  progress: {
+    anilist: {
+      id: number;
+      title: string;
+      status: string | null;
+      volumes: number | null;
+      chapters: number | null;
+    } | null;
+    mangadexVolumesMapped: number;
+    mangadexLastMappedChapter: string | null;
+  };
+  volumes: VolumePlanVolume[];
+  unassignedChapters: string[];
+  warnings: VolumePlanWarning[];
+};
