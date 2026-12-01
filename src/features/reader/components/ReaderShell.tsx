@@ -138,7 +138,9 @@ export function ReaderShell(props: ReaderShellProps) {
                 disabled={zoom <= 50}
                 aria-label="Alejar"
               >
-                −
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M2 6h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
               </button>
               <input
                 type="range"
@@ -159,7 +161,9 @@ export function ReaderShell(props: ReaderShellProps) {
                 disabled={zoom >= 300}
                 aria-label="Acercar"
               >
-                +
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M2 6h8M6 2v8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
               </button>
               <button
                 type="button"
