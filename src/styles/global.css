@@ -3740,13 +3740,16 @@ button.mp-hero-dot.active,
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  font-size: 1rem;
-  font-weight: 700;
+  line-height: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
+}
+
+.reader-zoom-btn svg {
+  display: block;
 }
 
 .reader-zoom-btn:hover:not(:disabled) {
