@@ -171,17 +171,22 @@ export async function parseMangadexFolder(files: File[]): Promise<ParsedMangaFol
             ? json.altTitles.ja
             : undefined;
 
+        // mangadex-cli writes title/genres; Mangayomi writes name/genre (and a numeric status)
+        const rawGenres = Array.isArray(json.genres)
+          ? json.genres
+          : Array.isArray(json.genre)
+          ? json.genre
+          : Array.isArray(json.tags)
+          ? json.tags
+          : [];
+
         metadata = {
-          title: json.title || folderName,
+          title: json.title || json.name || folderName,
           titleKanji: kanji || undefined,
           author: json.author || undefined,
           description: json.description || undefined,
-          genres: Array.isArray(json.genres)
-            ? json.genres
-            : Array.isArray(json.tags)
-            ? json.tags
-            : [],
-          status: json.status || undefined,
+          genres: rawGenres.filter((genre: unknown): genre is string => typeof genre === "string"),
+          status: typeof json.status === "string" ? json.status : undefined,
         };
       } catch (err) {
         console.warn("No se pudo leer metadata.json correctamente", err);
