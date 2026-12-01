@@ -1,21 +1,49 @@
 import { useState, useRef, ChangeEvent, DragEvent, FormEvent, useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Tag } from "@/types/domain";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Tag, VolumePlan } from "@/types/domain";
 import {
   createManga,
   uploadMangaCover,
   createVolume,
   uploadVolumeCover,
   uploadVolumePages,
+  getVolumePlan,
 } from "@/features/manga/api";
 import { createTag, getTags } from "@/features/tags/api";
 import { ErrorBox } from "@/components/ErrorBox";
 import {
   parseMangadexFolder,
   getAllFilesFromDataTransfer,
+  ParsedChapter,
   ParsedMangaFolder,
   ParsedVolume,
 } from "../../utils/mangadexFolderParser";
+import { buildVolumesFromPlan, chapterRangeLabel } from "../../utils/chapterVolumes";
+
+function describeVolumeStatus(info: NonNullable<ParsedVolume["planInfo"]>): {
+  label: string;
+  tone: "ok" | "warn" | "bad";
+  detail?: string;
+} {
+  switch (info.status) {
+    case "complete":
+      return { label: "Completo", tone: "ok" };
+    case "missing_extras":
+      return {
+        label: "Faltan extras",
+        tone: "warn",
+        detail: `Sin: ${info.missingChapters.join(", ")}`,
+      };
+    case "partial":
+      return {
+        label: info.isLastKnown ? "Incompleto (último tomo)" : "Incompleto",
+        tone: "bad",
+        detail: `Faltan: ${info.missingChapters.join(", ")}`,
+      };
+    case "estimated":
+      return { label: "Estimado", tone: "warn", detail: "Reparto aproximado" };
+  }
+}
 
 interface MangaUploadWizardModalProps {
   isOpen: boolean;
@@ -51,6 +79,12 @@ export function MangaUploadWizardModal({
   const [mangaCoverPreview, setMangaCoverPreview] = useState<string | null>(null);
   const [selectedVolumes, setSelectedVolumes] = useState<ParsedVolume[]>([]);
 
+  // Chapter-based downloads: chapter folders are grouped into volumes by a plan from the backend
+  const [chapters, setChapters] = useState<ParsedChapter[]>([]);
+  const [mangadexInput, setMangadexInput] = useState("");
+  const [volumePlan, setVolumePlan] = useState<VolumePlan | null>(null);
+  const planMutation = useMutation({ mutationFn: getVolumePlan });
+
   // Pipeline execution state in Step 3
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishingProgress, setPublishingProgress] = useState(0);
@@ -73,6 +107,10 @@ export function MangaUploadWizardModal({
       setMangaCoverFile(null);
       setMangaCoverPreview(null);
       setSelectedVolumes([]);
+      setChapters([]);
+      setMangadexInput("");
+      setVolumePlan(null);
+      planMutation.reset();
       setIsPublishing(false);
       setPublishingProgress(0);
       setPublishingStage("");
@@ -83,6 +121,31 @@ export function MangaUploadWizardModal({
 
   if (!isOpen) return null;
 
+  // Asks the backend how the chapters split into volumes, then replaces the volume list with that split.
+  // Volumes that are incomplete start unselected: publishing one is the admin's call.
+  const runVolumePlan = (
+    seriesTitle: string,
+    chapterList: ParsedChapter[],
+    mangadexValue: string
+  ) => {
+    setVolumePlan(null);
+    planMutation.mutate(
+      {
+        ...(seriesTitle.trim() ? { title: seriesTitle.trim() } : {}),
+        ...(mangadexValue.trim() ? { mangadex: mangadexValue.trim() } : {}),
+        chapters: chapterList.map((chapter) => chapter.chapterNumber),
+      },
+      {
+        onSuccess: (plan) => {
+          const built = buildVolumesFromPlan(chapterList, plan);
+          setVolumePlan(plan);
+          setParsedData((current) => (current ? { ...current, volumes: built } : current));
+          setSelectedVolumes(built.filter((volume) => volume.planInfo?.status !== "partial"));
+        },
+      }
+    );
+  };
+
   const handleFolderFilesSelected = async (files: File[]) => {
     setIsParsingFolder(true);
     setErrorMessage(null);
@@ -90,6 +153,9 @@ export function MangaUploadWizardModal({
     try {
       const parsed = await parseMangadexFolder(files);
       setParsedData(parsed);
+      setChapters(parsed.chapters);
+      setVolumePlan(null);
+      planMutation.reset();
 
       // Populate form state from parsed data
       setTitle(parsed.metadata.title);
@@ -100,6 +166,11 @@ export function MangaUploadWizardModal({
       setMangaCoverFile(parsed.mangaCoverFile || null);
       setMangaCoverPreview(parsed.mangaCoverPreview || null);
       setSelectedVolumes(parsed.volumes);
+
+      // A download split by chapters has no volumes yet: ask for the plan right away
+      if (parsed.volumes.length === 0 && parsed.chapters.length > 0) {
+        runVolumePlan(parsed.metadata.title, parsed.chapters, "");
+      }
 
       // Advance to review step
       setCurrentStep(2);
@@ -384,6 +455,7 @@ export function MangaUploadWizardModal({
                     <span className="feature-pill">✓ Lee metadata.json</span>
                     <span className="feature-pill">✓ Detecta cover.png/jpg</span>
                     <span className="feature-pill">✓ Autocrea vol_1, vol_2...</span>
+                    <span className="feature-pill">✓ Agrupa capítulos en tomos</span>
                     <span className="feature-pill">✓ Autocrea géneros faltantes</span>
                   </div>
                 </div>
@@ -517,6 +589,109 @@ export function MangaUploadWizardModal({
                 </div>
               </div>
 
+              {/* Chapter-based download: plan that groups the chapters into volumes */}
+              {chapters.length > 0 && (
+                <div className="volume-plan-panel">
+                  <div className="volume-plan-header">
+                    <h4>
+                      {chapters.length} capítulos detectados (
+                      {chapterRangeLabel(
+                        chapters[0]?.chapterNumber ?? "",
+                        chapters[chapters.length - 1]?.chapterNumber ?? ""
+                      )}
+                      )
+                    </h4>
+                    <span className="muted-text text-xs">
+                      Se agrupan en tomos con los datos de MangaDex y AniList
+                    </span>
+                  </div>
+
+                  <div className="add-genre-inline">
+                    <input
+                      type="text"
+                      placeholder="URL o ID de MangaDex (opcional, si no encuentra la serie)"
+                      value={mangadexInput}
+                      onChange={(e) => setMangadexInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="secondary-button btn-xs"
+                      disabled={planMutation.isPending || (!title.trim() && !mangadexInput.trim())}
+                      onClick={() => runVolumePlan(title, chapters, mangadexInput)}
+                    >
+                      {volumePlan ? "Recalcular tomos" : "Calcular tomos"}
+                    </button>
+                  </div>
+
+                  {planMutation.isPending && (
+                    <div className="parsing-status-box">
+                      <div className="spinner-sm" />
+                      <span>Consultando MangaDex y AniList...</span>
+                    </div>
+                  )}
+
+                  {planMutation.isError && (
+                    <ErrorBox
+                      error={planMutation.error}
+                      onRetry={() => runVolumePlan(title, chapters, mangadexInput)}
+                    />
+                  )}
+
+                  {volumePlan && (
+                    <div className="volume-plan-result">
+                      <p className="text-sm">
+                        {volumePlan.mangadex ? (
+                          <>
+                            Serie en MangaDex:{" "}
+                            <a href={volumePlan.mangadex.url} target="_blank" rel="noreferrer">
+                              {volumePlan.mangadex.title}
+                            </a>
+                            {" · "}
+                          </>
+                        ) : null}
+                        {volumePlan.progress.mangadexVolumesMapped} tomos mapeados
+                        {volumePlan.progress.mangadexLastMappedChapter
+                          ? ` (hasta el cap. ${volumePlan.progress.mangadexLastMappedChapter})`
+                          : ""}
+                        {volumePlan.progress.anilist
+                          ? ` · AniList: ${volumePlan.progress.anilist.status ?? "?"}${
+                              volumePlan.progress.anilist.volumes
+                                ? `, ${volumePlan.progress.anilist.volumes} tomos`
+                                : ""
+                            }`
+                          : ""}
+                      </p>
+
+                      {volumePlan.source === "none" && (
+                        <p className="text-sm">
+                          No se pudo armar un reparto automático. Pega la URL de MangaDex de la serie y
+                          pulsa "Calcular tomos".
+                        </p>
+                      )}
+
+                      {volumePlan.warnings.length > 0 && (
+                        <ul className="volume-plan-warnings">
+                          {volumePlan.warnings.map((warning) => (
+                            <li
+                              key={`${warning.code}-${warning.message}`}
+                              className={`plan-warning plan-warning-${warning.severity}`}
+                            >
+                              {warning.message}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {volumePlan.unassignedChapters.length > 0 && (
+                        <p className="muted-text text-xs">
+                          No se subirán (sin tomo): caps. {volumePlan.unassignedChapters.join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Volumes detected review */}
               <div className="detected-volumes-section">
                 <div className="detected-volumes-header">
@@ -553,6 +728,20 @@ export function MangaUploadWizardModal({
                           <span className="vol-card-pages">
                             {vol.pageFiles.length} páginas {vol.coverFile ? "+ Cover" : ""}
                           </span>
+                          {vol.planInfo && (
+                            <>
+                              <span className="vol-card-pages">
+                                Caps. {chapterRangeLabel(vol.planInfo.firstChapter, vol.planInfo.lastChapter)}{" "}
+                                ({vol.planInfo.chapterCount})
+                              </span>
+                              <span
+                                className={`vol-status-badge vol-status-${describeVolumeStatus(vol.planInfo).tone}`}
+                                title={describeVolumeStatus(vol.planInfo).detail}
+                              >
+                                {describeVolumeStatus(vol.planInfo).label}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
                     );
@@ -614,7 +803,7 @@ export function MangaUploadWizardModal({
               <button
                 type="button"
                 className="primary-button btn-gold-glow"
-                disabled={!title.trim()}
+                disabled={!title.trim() || planMutation.isPending}
                 onClick={() => {
                   setCurrentStep(3);
                   executeFullPublishPipeline();
