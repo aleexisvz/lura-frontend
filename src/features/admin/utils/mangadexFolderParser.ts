@@ -7,12 +7,32 @@ export interface ParsedMangaMetadata {
   status?: string;
 }
 
+// What the volume plan says about a volume that was built from chapters.
+export interface ParsedVolumePlanInfo {
+  status: "complete" | "missing_extras" | "partial" | "estimated";
+  chapterCount: number;
+  firstChapter: string;
+  lastChapter: string;
+  missingChapters: string[];
+  isLastKnown: boolean;
+}
+
 export interface ParsedVolume {
   folderName: string;
   volumeNumber: number;
   volumeTitle?: string;
   coverFile?: File;
   coverPreview?: string;
+  pageFiles: File[];
+  // Only set for volumes built from chapter folders.
+  planInfo?: ParsedVolumePlanInfo;
+}
+
+// A folder that holds one chapter ("Capítulo 43.3"). Chapters are grouped into volumes by the volume plan.
+export interface ParsedChapter {
+  folderName: string;
+  // Normalized: "043" -> "43", "43.30" -> "43.3".
+  chapterNumber: string;
   pageFiles: File[];
 }
 
@@ -22,7 +42,20 @@ export interface ParsedMangaFolder {
   mangaCoverFile?: File;
   mangaCoverPreview?: string;
   volumes: ParsedVolume[];
+  // Chapter folders found when the download is split by chapters instead of volumes.
+  chapters: ParsedChapter[];
   rawFilesCount: number;
+}
+
+// "Capítulo 43.3", "Chapter 12", "Cap. 7", "cap_5", "ch-10". Returns the chapter number, or null when the
+// folder name is not a chapter folder.
+export function parseChapterFolderName(folderName: string): string | null {
+  const match = folderName
+    .trim()
+    .match(/^(?:cap[ií]tulo|chapter|chap|cap|ch)[\s._-]*(\d+(?:\.\d+)?)/i);
+  if (!match || !match[1]) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) ? String(value) : null;
 }
 
 // Alphanumeric natural sort for filenames
@@ -190,16 +223,33 @@ export async function parseMangadexFolder(files: File[]): Promise<ParsedMangaFol
     metadata.title = folderName;
   }
 
-  // Parse volume folders
+  // Parse volume folders. Chapter folders are collected apart: they are grouped into volumes later by the
+  // volume plan, not read as volumes themselves.
   const volumes: ParsedVolume[] = [];
+  const chaptersByNumber = new Map<string, ParsedChapter>();
 
   for (const [volFolderName, volData] of volumesMap.entries()) {
     // If the folder is only the root folder containing cover, skip
     if (volFolderName === folderName && volData.pages.length === 0) continue;
 
+    const chapterNumber = parseChapterFolderName(volFolderName);
+    if (chapterNumber !== null) {
+      if (volData.pages.length === 0) continue;
+      // The same chapter in two folders (two uploads): keep the one with more pages.
+      const existing = chaptersByNumber.get(chapterNumber);
+      if (!existing || volData.pages.length > existing.pageFiles.length) {
+        chaptersByNumber.set(chapterNumber, {
+          folderName: volFolderName,
+          chapterNumber,
+          pageFiles: naturalSortFiles(volData.pages),
+        });
+      }
+      continue;
+    }
+
     // Extract volume number
     let volNumber = 1;
-    const volNumMatch = volFolderName.match(/(?:vol(?:ume)?|tomo|cap(?:itulo)?)[_\-\s]*(\d+)/i);
+    const volNumMatch = volFolderName.match(/(?:vol(?:ume)?|tomo)[_\-\s]*(\d+)/i);
     if (volNumMatch) {
       volNumber = parseInt(volNumMatch[1], 10);
     } else {
@@ -214,7 +264,6 @@ export async function parseMangadexFolder(files: File[]): Promise<ParsedMangaFol
     volumes.push({
       folderName: volFolderName,
       volumeNumber: volNumber,
-      volumeTitle: volFolderName.startsWith("cap_") ? `Capítulo ${volNumber}` : undefined,
       coverFile: volData.cover,
       coverPreview: volData.cover ? URL.createObjectURL(volData.cover) : undefined,
       pageFiles: sortedPages,
@@ -230,6 +279,9 @@ export async function parseMangadexFolder(files: File[]): Promise<ParsedMangaFol
     mangaCoverFile,
     mangaCoverPreview: mangaCoverFile ? URL.createObjectURL(mangaCoverFile) : undefined,
     volumes,
+    chapters: [...chaptersByNumber.values()].sort(
+      (a, b) => Number(a.chapterNumber) - Number(b.chapterNumber)
+    ),
     rawFilesCount: files.length,
   };
 }
