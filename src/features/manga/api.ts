@@ -363,11 +363,12 @@ export async function getMangaReaders(mangaId: string): Promise<RecentReader[]> 
 }
 
 // Asks the backend which volume each chapter belongs to, using MangaDex and AniList. Sends only chapter
-// numbers; the images never leave the browser.
+// numbers and page counts; the images never leave the browser.
 export async function getVolumePlan(payload: {
   title?: string;
   mangadex?: string;
   chapters: string[];
+  chapterPages: Record<string, number>;
 }) {
   return apiClient.request<VolumePlan>("/ingestion/volume-plan", {
     method: "POST",

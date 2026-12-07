@@ -134,6 +134,9 @@ export function MangaUploadWizardModal({
         ...(seriesTitle.trim() ? { title: seriesTitle.trim() } : {}),
         ...(mangadexValue.trim() ? { mangadex: mangadexValue.trim() } : {}),
         chapters: chapterList.map((chapter) => chapter.chapterNumber),
+        chapterPages: Object.fromEntries(
+          chapterList.map((chapter) => [chapter.chapterNumber, chapter.pageFiles.length])
+        ),
       },
       {
         onSuccess: (plan) => {
