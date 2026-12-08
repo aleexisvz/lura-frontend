@@ -31,7 +31,7 @@ const PROGRESS_SAVE_DELAY_MS = 5000;
 type ProgressPayload = { mangaId: string; volumeId: string; pageNumber: number };
 
 // Zoom level reached by a double click or double tap, in percent.
-const DOUBLE_TAP_ZOOM = 250;
+const DOUBLE_TAP_ZOOM = 200;
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_DISTANCE_PX = 30;
 // A touch that moves more than this is a drag, not a tap.
