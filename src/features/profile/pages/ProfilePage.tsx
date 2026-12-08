@@ -32,6 +32,15 @@ function formatReadingTime(totalSeconds: number): string {
   return `${minutes}m`;
 }
 
+// Abbreviates from 1,000 up (1.98k, 23.5k, 1.2M). Digits are truncated, never
+// rounded up, so the card does not show pages that have not been read yet.
+function formatPageCount(pages: number): string {
+  if (pages < 1_000) return String(pages);
+  if (pages < 10_000) return `${(Math.floor(pages / 10) / 100).toFixed(2)}k`;
+  if (pages < 1_000_000) return `${(Math.floor(pages / 100) / 10).toFixed(1)}k`;
+  return `${(Math.floor(pages / 100_000) / 10).toFixed(1)}M`;
+}
+
 function clampPercent(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(100, Math.round(value)));
@@ -577,7 +586,7 @@ export function ProfilePage() {
                   <div className="stat-kpi-item">
                     <span className="stat-kpi-label">Páginas Leídas</span>
                     <span className="stat-kpi-val">
-                      {statsData.totalPagesRead}
+                      {formatPageCount(statsData.totalPagesRead)}
                     </span>
                   </div>
                   <div className="stat-kpi-item">
