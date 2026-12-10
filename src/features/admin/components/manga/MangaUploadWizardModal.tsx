@@ -54,6 +54,9 @@ interface MangaUploadWizardModalProps {
 
 type WizardStep = 1 | 2 | 3;
 
+// Same rule the backend applies when it stores a tag, so the chips show the final name.
+const normalizeGenre = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
+
 export function MangaUploadWizardModal({
   isOpen,
   onClose,
@@ -165,7 +168,7 @@ export function MangaUploadWizardModal({
       setTitleKanji(parsed.metadata.titleKanji || "");
       setAuthor(parsed.metadata.author || "");
       setDescription(parsed.metadata.description || "");
-      setGenres(parsed.metadata.genres);
+      setGenres([...new Set(parsed.metadata.genres.map(normalizeGenre).filter(Boolean))]);
       setMangaCoverFile(parsed.mangaCoverFile || null);
       setMangaCoverPreview(parsed.mangaCoverPreview || null);
       setSelectedVolumes(parsed.volumes);
@@ -213,9 +216,9 @@ export function MangaUploadWizardModal({
   };
 
   const addGenre = () => {
-    const trimmed = newGenreInput.trim();
-    if (trimmed && !genres.some((g) => g.toLowerCase() === trimmed.toLowerCase())) {
-      setGenres([...genres, trimmed]);
+    const genre = normalizeGenre(newGenreInput);
+    if (genre && !genres.includes(genre)) {
+      setGenres([...genres, genre]);
       setNewGenreInput("");
     }
   };
