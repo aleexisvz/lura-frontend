@@ -17,6 +17,7 @@ import {
   RadioIcon,
   UserIcon,
 } from "@/features/manga/components/MangaIcons";
+import { getVolumeLabel } from "@/features/manga/volumeLabel";
 
 // On phones the volume list is shown in pages: every card loads a cover and asks the API whether
 // its volume is completed, which is too much to do at once for a series with dozens of volumes.
@@ -53,8 +54,7 @@ const VolumePosterCard = memo(function VolumePosterCard({
   isCompleted: boolean;
 }) {
   const pagesCount = volume.pagesCount ?? 0;
-  const volumeTitle =
-    volume.number > 0 ? volume.title : `Volumen ${volume.title}`;
+  const volumeLabel = getVolumeLabel(volume);
   const startPage = inProgressPage && inProgressPage > 1 ? inProgressPage : 1;
 
   const badgeClass = isCompleted
@@ -67,10 +67,10 @@ const VolumePosterCard = memo(function VolumePosterCard({
     <Link
       to={`/reader/${mangaId}/${volume.id}/${startPage}`}
       className="volume-poster-card"
-      aria-label={`Abrir ${volumeTitle}`}
+      aria-label={`Abrir ${volumeLabel}`}
     >
       {volume.coverUrl ? (
-        <ProtectedImage path={volume.coverUrl} alt={`Portada de ${volume.title}`} className="volume-poster-image" />
+        <ProtectedImage path={volume.coverUrl} alt={`Portada de ${volumeLabel}`} className="volume-poster-image" />
       ) : (
         <div className="volume-poster-image volume-poster-fallback">Sin portada</div>
       )}
@@ -90,7 +90,7 @@ const VolumePosterCard = memo(function VolumePosterCard({
             : ""
         }`}
       >
-        <p className="volume-hover-title">{volumeTitle}</p>
+        <p className="volume-hover-title">{volumeLabel}</p>
       </div>
     </Link>
   );

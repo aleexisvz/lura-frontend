@@ -12,6 +12,7 @@ import {
 import { VolumePagesUploader } from "./VolumePagesUploader";
 import { ErrorBox } from "@/components/ErrorBox";
 import { DeleteMangaModal } from "./DeleteMangaModal";
+import { getCustomVolumeTitle } from "@/features/manga/volumeLabel";
 
 interface MangaStudioWorkspaceProps {
   manga: Manga;
@@ -474,7 +475,7 @@ export function MangaStudioWorkspace({
                       <div>
                         <span className="volume-title-badge">
                           Volumen {volume.number}
-                          {volume.title && volume.title !== "Volume" && ` — ${volume.title}`}
+                          {getCustomVolumeTitle(volume.title) && ` — ${getCustomVolumeTitle(volume.title)}`}
                         </span>
                       </div>
                     </div>
@@ -488,7 +489,7 @@ export function MangaStudioWorkspace({
                           setEditingVolume({
                             id: volume.id,
                             number: volume.number,
-                            title: volume.title === "Volume" ? "" : volume.title,
+                            title: getCustomVolumeTitle(volume.title),
                           });
                         }}
                       >
@@ -588,7 +589,7 @@ export function MangaStudioWorkspace({
                         mangaId={manga.id}
                         volumeId={volume.id}
                         volumeNumber={volume.number}
-                        volumeTitle={volume.title}
+                        volumeTitle={getCustomVolumeTitle(volume.title)}
                       />
                     </div>
                   )}
