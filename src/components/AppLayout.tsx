@@ -5,6 +5,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { getMe } from "@/features/users/api";
 import { ProtectedImage } from "@/components/ProtectedImage";
 import { UserSearchModal } from "@/components/UserSearchModal";
+import { LogoutConfirmModal } from "@/components/LogoutConfirmModal";
 
 const navItems = [
   { to: "/", label: "Home" },
@@ -27,6 +28,7 @@ export function AppLayout() {
   }, []);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   const avatarInitial = (meQuery.data?.username ?? meQuery.data?.email ?? email ?? "?")
     .charAt(0)
@@ -102,7 +104,12 @@ export function AppLayout() {
                 </span>
               )}
             </div>
-            <button className="secondary-button" onClick={logout} type="button" title="Cerrar sesión">
+            <button
+              className="secondary-button"
+              onClick={() => setIsLogoutConfirmOpen(true)}
+              type="button"
+              title="Cerrar sesión"
+            >
               Salir
             </button>
           </div>
@@ -112,6 +119,11 @@ export function AppLayout() {
         <Outlet />
       </main>
       <UserSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      <LogoutConfirmModal
+        isOpen={isLogoutConfirmOpen}
+        onCancel={() => setIsLogoutConfirmOpen(false)}
+        onConfirm={logout}
+      />
     </div>
   );
 }

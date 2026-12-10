@@ -502,6 +502,43 @@ select {
   }
 }
 
+/* Logout Confirmation Modal */
+.logout-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.logout-confirm-dialog {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  padding: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.logout-confirm-dialog p {
+  color: var(--text-secondary);
+}
+
+.logout-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
 /* User Search Modal */
 .user-search-backdrop {
   position: fixed;
