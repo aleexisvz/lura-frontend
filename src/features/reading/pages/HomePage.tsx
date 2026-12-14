@@ -86,20 +86,20 @@ export function HomePage() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [activeRankingTab, setActiveRankingTab] = useState<"manga" | "books" | "users">("manga");
 
-  // Queries
+  // Queries. The home page features manga; light novels have their own section.
   const featuredQuery = useQuery({
-    queryKey: ["manga-featured"],
-    queryFn: getFeaturedManga,
+    queryKey: ["manga-featured", "MANGA"],
+    queryFn: () => getFeaturedManga("MANGA"),
   });
 
   const updatesQuery = useQuery({
-    queryKey: ["manga-recent-updates"],
-    queryFn: getRecentMangaUpdates,
+    queryKey: ["manga-recent-updates", "MANGA"],
+    queryFn: () => getRecentMangaUpdates("MANGA"),
   });
 
   const rankingsQuery = useQuery({
-    queryKey: ["manga-rankings"],
-    queryFn: getMangaRankings,
+    queryKey: ["manga-rankings", "MANGA"],
+    queryFn: () => getMangaRankings("MANGA"),
   });
 
   const bookRankingsQuery = useQuery({
