@@ -11,6 +11,7 @@ const navItems = [
   { to: "/", label: "Home" },
   { to: "/profile", label: "Perfil" },
   { to: "/manga", label: "Manga" },
+  { to: "/light-novels", label: "Light Novels" },
   { to: "/books", label: "Books" },
 ];
 

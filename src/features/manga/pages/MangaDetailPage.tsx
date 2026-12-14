@@ -18,6 +18,7 @@ import {
   UserIcon,
 } from "@/features/manga/components/MangaIcons";
 import { getVolumeLabel } from "@/features/manga/volumeLabel";
+import { getKindLabel, getKindListPath } from "@/features/manga/kind";
 
 // On phones the volume list is shown in pages: every card loads a cover and asks the API whether
 // its volume is completed, which is too much to do at once for a series with dozens of volumes.
@@ -325,7 +326,9 @@ export function MangaDetailPage() {
                 <span className="manga-hero-author">
                   <UserIcon /> {mangaQuery.data.author || "Autor desconocido"}
                 </span>
-                <span className="manga-hero-type">{demoType}</span>
+                <span className="manga-hero-type">
+                  {mangaQuery.data.kind === "LIGHT_NOVEL" ? getKindLabel(mangaQuery.data.kind) : demoType}
+                </span>
                 <span
                   className={`manga-hero-status ${
                     demoStatus === "FINALIZADO" ? "is-finished" : "is-ongoing"
@@ -351,7 +354,7 @@ export function MangaDetailPage() {
                   ).map((tag) => (
                     <Link
                       key={tag.id || tag.name}
-                      to={`/manga?tagIds=${tag.id}`}
+                      to={`${getKindListPath(mangaQuery.data.kind)}?tagIds=${tag.id}`}
                       className="manga-hero-tag"
                       title={`Ver mangas del género ${tag.name}`}
                     >
@@ -458,7 +461,7 @@ export function MangaDetailPage() {
         {readersQuery.isError && <ErrorBox error={readersQuery.error} />}
 
         {readersQuery.data && readersQuery.data.length === 0 && (
-          <p className="muted-text">Todavía no hay lectores registrados para este manga. ¡Sé el primero!</p>
+          <p className="muted-text">Todavía no hay lectores registrados para esta obra. ¡Sé el primero!</p>
         )}
 
         {readersQuery.data && readersQuery.data.length > 0 && (

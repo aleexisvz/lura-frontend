@@ -7,6 +7,8 @@ import { ErrorBox } from "@/components/ErrorBox";
 import { Loading } from "@/components/Loading";
 import { ProtectedImage } from "@/components/ProtectedImage";
 import { getDemoMangaType, getDemoStatus } from "@/lib/demoFilters";
+import type { MangaKind } from "@/types/domain";
+import { getKindListPath } from "@/features/manga/kind";
 
 type MangaFilterState = {
   type: "ALL" | "MANGA" | "MANHWA";
@@ -29,7 +31,13 @@ function parseFilterParams(searchParams: URLSearchParams): MangaFilterState {
   };
 }
 
-export function MangaListPage() {
+type MangaListPageProps = {
+  // The catalog of manga or of light novels. Both share the tags and the detail page.
+  kind?: MangaKind;
+};
+
+export function MangaListPage({ kind = "MANGA" }: MangaListPageProps) {
+  const isLightNovel = kind === "LIGHT_NOVEL";
   const [searchParams, setSearchParams] = useSearchParams();
   const initialFilters = useMemo(() => parseFilterParams(searchParams), [searchParams]);
   const [typeFilter, setTypeFilter] = useState<MangaFilterState["type"]>(initialFilters.type);
@@ -42,8 +50,8 @@ export function MangaListPage() {
   });
 
   const mangaQuery = useInfiniteQuery({
-    queryKey: ["manga-list", selectedTagIds.join(",")],
-    queryFn: ({ pageParam }) => getMangaPage({ tagIds: selectedTagIds }, pageParam),
+    queryKey: ["manga-list", kind, selectedTagIds.join(",")],
+    queryFn: ({ pageParam }) => getMangaPage({ tagIds: selectedTagIds, kind }, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
@@ -59,11 +67,11 @@ export function MangaListPage() {
       const demoType = getDemoMangaType(item.id);
       const demoStatus = getDemoStatus(item.id);
 
-      if (typeFilter !== "ALL" && demoType !== typeFilter) return false;
+      if (!isLightNovel && typeFilter !== "ALL" && demoType !== typeFilter) return false;
       if (statusFilter !== "ALL" && demoStatus !== statusFilter) return false;
       return true;
     });
-  }, [loadedManga, statusFilter, typeFilter]);
+  }, [isLightNovel, loadedManga, statusFilter, typeFilter]);
 
   const volumesQueries = useQueries({
     queries: filteredManga.map((manga) => ({
@@ -86,7 +94,7 @@ export function MangaListPage() {
     event.preventDefault();
     const next = new URLSearchParams();
 
-    if (typeFilter !== "ALL") next.set("type", typeFilter);
+    if (!isLightNovel && typeFilter !== "ALL") next.set("type", typeFilter);
     if (statusFilter !== "ALL") next.set("status", statusFilter);
     if (selectedTagIds.length > 0) next.set("tagIds", selectedTagIds.join(","));
 
@@ -102,14 +110,16 @@ export function MangaListPage() {
   return (
     <section className="manga-page grid">
       <form onSubmit={applyFilters} className="filters-toolbar">
-        <label className="filter-control">
-          <span>Tipo</span>
-          <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as MangaFilterState["type"])}>
-            <option value="ALL">Seleccionar</option>
-            <option value="MANGA">Manga</option>
-            <option value="MANHWA">Manhwa</option>
-          </select>
-        </label>
+        {!isLightNovel && (
+          <label className="filter-control">
+            <span>Tipo</span>
+            <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as MangaFilterState["type"])}>
+              <option value="ALL">Seleccionar</option>
+              <option value="MANGA">Manga</option>
+              <option value="MANHWA">Manhwa</option>
+            </select>
+          </label>
+        )}
 
         <div className="filter-control">
           <span>Genero</span>
@@ -169,7 +179,7 @@ export function MangaListPage() {
           return (
             <Link
               key={item.id}
-              to={`/manga/${item.id}`}
+              to={`${getKindListPath(kind)}/${item.id}`}
               className="manga-poster-card"
               aria-label={`Abrir ${item.title}`}
             >
@@ -197,7 +207,7 @@ export function MangaListPage() {
                 <h3 className="manga-poster-title">{item.title}</h3>
                 {item.titleKanji && <p className="manga-poster-subtitle">{item.titleKanji}</p>}
                 <div className="manga-hover-tags">
-                  <span className="manga-tag manga-tag-type">{demoType}</span>
+                  <span className="manga-tag manga-tag-type">{isLightNovel ? "LIGHT NOVEL" : demoType}</span>
                   <span className="manga-tag manga-tag-status">
                     {demoStatus === "FINALIZADO" ? "FINALIZADO" : "EN EMISION"}
                   </span>

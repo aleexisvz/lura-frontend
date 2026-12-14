@@ -25,7 +25,14 @@ export function AppRouter() {
           <Route path="/" element={<HomePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/:username" element={<ProfilePage />} />
-          <Route path="/manga" element={<MangaListPage />} />
+          {/* The key gives each catalog its own filter state when switching between them. */}
+          <Route path="/manga" element={<MangaListPage key="MANGA" kind="MANGA" />} />
+          <Route
+            path="/light-novels"
+            element={<MangaListPage key="LIGHT_NOVEL" kind="LIGHT_NOVEL" />}
+          />
+          {/* A light novel opens the manga detail page; its own path keeps its menu item active. */}
+          <Route path="/light-novels/:mangaId" element={<MangaDetailPage />} />
           <Route path="/manga/:mangaId" element={<MangaDetailPage />} />
           <Route
             path="/reader/:mangaId/:volumeId/:pageNumber"
