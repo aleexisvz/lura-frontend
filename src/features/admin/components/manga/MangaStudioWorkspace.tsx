@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, FormEvent, ChangeEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Manga, Tag, Volume } from "@/types/domain";
+import { Manga, MangaKind, Tag, Volume } from "@/types/domain";
+import { getKindLabel } from "@/features/manga/kind";
 import {
   getVolumes,
   updateManga,
@@ -40,6 +41,7 @@ export function MangaStudioWorkspace({
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
     manga.tags.map((t) => t.id)
   );
+  const [kind, setKind] = useState<MangaKind>(manga.kind);
   const [isEditingMetadata, setIsEditingMetadata] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -61,6 +63,7 @@ export function MangaStudioWorkspace({
     setAuthor(manga.author || "");
     setDescription(manga.description || "");
     setSelectedTagIds(manga.tags.map((t) => t.id));
+    setKind(manga.kind);
     setIsEditingMetadata(false);
   }, [manga]);
 
@@ -95,6 +98,9 @@ export function MangaStudioWorkspace({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["manga-list-admin"] });
       await queryClient.invalidateQueries({ queryKey: ["manga", manga.id] });
+      // The format decides the catalog and the reading direction.
+      await queryClient.invalidateQueries({ queryKey: ["manga-detail", manga.id] });
+      await queryClient.invalidateQueries({ queryKey: ["manga-list"] });
       setFeedback("Información del manga actualizada con éxito");
       setIsEditingMetadata(false);
       setTimeout(() => setFeedback(null), 3500);
@@ -152,6 +158,7 @@ export function MangaStudioWorkspace({
     if (!title.trim()) return;
     updateMangaMutation.mutate({
       mangaId: manga.id,
+      kind,
       title: title.trim(),
       titleKanji: titleKanji.trim() || undefined,
       author: author.trim() || undefined,
@@ -243,6 +250,10 @@ export function MangaStudioWorkspace({
           {!isEditingMetadata ? (
             <div className="manga-info-preview">
               <div className="info-row">
+                <span className="info-label">Formato:</span>
+                <span className="info-value">{getKindLabel(manga.kind)}</span>
+              </div>
+              <div className="info-row">
                 <span className="info-label">Autor:</span>
                 <span className="info-value">{manga.author || "No especificado"}</span>
               </div>
@@ -276,6 +287,13 @@ export function MangaStudioWorkspace({
             </div>
           ) : (
             <form onSubmit={handleMetadataSubmit} className="manga-edit-form">
+              <label className="form-field">
+                <span>Formato</span>
+                <select value={kind} onChange={(e) => setKind(e.target.value as MangaKind)}>
+                  <option value="MANGA">Manga (derecha a izquierda)</option>
+                  <option value="LIGHT_NOVEL">Light Novel (izquierda a derecha)</option>
+                </select>
+              </label>
               <label className="form-field">
                 <span>Título Principal</span>
                 <input
