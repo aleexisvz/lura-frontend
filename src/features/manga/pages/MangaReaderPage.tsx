@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ErrorBox } from "@/components/ErrorBox";
 import { Loading } from "@/components/Loading";
 import {
+  getMangaById,
   getPages,
   getVolumeCompletion,
   markVolumeCompleted,
@@ -18,6 +19,7 @@ import {
 import { ReaderShell } from "@/features/reader/components/ReaderShell";
 import { useReaderHotkeys } from "@/features/reader/hooks/useReaderHotkeys";
 import { useAFKTimer } from "@/features/reader/hooks/useAFKTimer";
+import { getKindListPath, getReadingDirection } from "@/features/manga/kind";
 
 // Minimum time between two page turns. It only keeps a burst of taps or clicks from flooding the reader:
 // XP comes from reading time on the server, so turning pages quickly earns nothing extra.
@@ -37,8 +39,9 @@ const DOUBLE_TAP_DISTANCE_PX = 30;
 // A touch that moves more than this is a drag, not a tap.
 const TAP_MOVE_TOLERANCE_PX = 10;
 const TOUCH_DBLCLICK_GUARD_MS = 500;
-// Touch page turning follows the manga reading direction (right to left): a tap on the left side of
-// the page, or a swipe from left to right, goes to the next page. Taps in the middle do nothing.
+// Touch page turning follows the reading direction. Manga is read from right to left: a tap on the left
+// side of the page, or a swipe from left to right, goes to the next page. Light novels are read from left
+// to right, so both are mirrored. Taps in the middle do nothing.
 const TAP_ZONE_RATIO = 0.35;
 const SWIPE_MIN_DISTANCE_PX = 50;
 // A swipe has to be clearly horizontal: its width must exceed its height by this factor.
@@ -58,6 +61,15 @@ export function MangaReaderPage() {
   const queuedPageRef = useRef<number | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const sessionEndRequestedRef = useRef(false);
+
+  // Same query as the detail page, so it usually comes from the cache. Until it arrives the reader
+  // turns pages the manga way.
+  const mangaQuery = useQuery({
+    queryKey: ["manga-detail", mangaId],
+    queryFn: () => getMangaById(mangaId),
+    enabled: Boolean(mangaId)
+  });
+  const direction = getReadingDirection(mangaQuery.data?.kind);
 
   const pagesQuery = useQuery({
     queryKey: ["manga-pages", mangaId, volumeId],
@@ -399,6 +411,7 @@ export function MangaReaderPage() {
   }, [resetAFKTimer]);
 
   useReaderHotkeys({
+    direction,
     onNext: goNext,
     onPrev: goPrev,
     onToggleFullscreen: () => {
@@ -475,11 +488,12 @@ export function MangaReaderPage() {
   const scheduleTapTurn = (stage: HTMLElement, clientX: number) => {
     const rect = stage.getBoundingClientRect();
     const ratio = (clientX - rect.left) / rect.width;
+    const forwardOnLeft = direction === "rtl";
     const turn =
       ratio < TAP_ZONE_RATIO
-        ? () => turnRef.current.next()
+        ? () => (forwardOnLeft ? turnRef.current.next() : turnRef.current.prev())
         : ratio > 1 - TAP_ZONE_RATIO
-          ? () => turnRef.current.prev()
+          ? () => (forwardOnLeft ? turnRef.current.prev() : turnRef.current.next())
           : null;
     if (!turn) return;
     cancelPendingTap();
@@ -493,7 +507,9 @@ export function MangaReaderPage() {
     if (Math.abs(dx) < SWIPE_MIN_DISTANCE_PX || Math.abs(dx) < Math.abs(dy) * SWIPE_HORIZONTAL_FACTOR) {
       return;
     }
-    if (dx > 0) {
+    // A swipe from left to right (dx > 0) goes forward in manga and back in light novels.
+    const forward = direction === "rtl" ? dx > 0 : dx < 0;
+    if (forward) {
       goNext();
     } else {
       goPrev();
@@ -617,8 +633,9 @@ export function MangaReaderPage() {
           }
         }
         endSessionIfNeeded(true);
-        navigate(`/manga/${mangaId}`);
+        navigate(`${getKindListPath(mangaQuery.data?.kind ?? "MANGA")}/${mangaId}`);
       }}
+      direction={direction}
       onPrev={goPrev}
       onNext={goNext}
       onToggleFullscreen={() => {

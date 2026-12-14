@@ -1,4 +1,5 @@
 import { ReactNode, useMemo, useState } from "react";
+import type { ReadingDirection } from "@/features/manga/kind";
 
 type ReaderShellProps = {
   currentPage: number;
@@ -7,6 +8,8 @@ type ReaderShellProps = {
   sliderValue: number;
   isFullscreen: boolean;
   isBusy?: boolean;
+  // Right to left (manga) by default.
+  direction?: ReadingDirection;
   zoom?: number;
   onZoomChange?: (zoom: number) => void;
   onResetZoom?: () => void;
@@ -30,6 +33,7 @@ export function ReaderShell(props: ReaderShellProps) {
     sliderValue,
     isFullscreen,
     isBusy = false,
+    direction = "rtl",
     zoom = 100,
     onZoomChange,
     onResetZoom,
@@ -49,8 +53,38 @@ export function ReaderShell(props: ReaderShellProps) {
     [currentPage, maxPage]
   );
 
+  const isRightToLeft = direction === "rtl";
+  const leftArrow = <polyline points="15 18 9 12 15 6" />;
+  const rightArrow = <polyline points="9 18 15 12 9 6" />;
+
+  const nextButton = (
+    <button
+      type="button"
+      className="reader-nav-button"
+      onClick={onNext}
+      disabled={safeCurrent >= maxPage || isBusy}
+      aria-label="Página siguiente"
+      title="Página siguiente"
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{isRightToLeft ? leftArrow : rightArrow}</svg>
+    </button>
+  );
+
+  const prevButton = (
+    <button
+      type="button"
+      className="reader-nav-button"
+      onClick={onPrev}
+      disabled={safeCurrent <= minPage || isBusy}
+      aria-label="Página anterior"
+      title="Página anterior"
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{isRightToLeft ? rightArrow : leftArrow}</svg>
+    </button>
+  );
+
   return (
-    <section className="reader-shell" aria-label="Manga reader">
+    <section className="reader-shell" aria-label="Lector">
       <header className="reader-topbar">
         <p className="reader-page-indicator">
           Página <strong>{safeCurrent}</strong> <span style={{ opacity: 0.6 }}>/ {maxPage}</span>
@@ -88,17 +122,9 @@ export function ReaderShell(props: ReaderShellProps) {
       <div className="reader-viewport">{children}</div>
 
       <footer className="reader-bottombar">
-        {/* Manga is read from right to left: the left button goes forward, the right one goes back. */}
-        <button
-          type="button"
-          className="reader-nav-button"
-          onClick={onNext}
-          disabled={safeCurrent >= maxPage || isBusy}
-          aria-label="Página siguiente"
-          title="Página siguiente"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-        </button>
+        {/* Manga is read from right to left: the left button goes forward, the right one goes back.
+            Light novels are read from left to right, so the buttons swap. */}
+        {isRightToLeft ? nextButton : prevButton}
         <div className={`reader-progress-wrap${isBusy ? " is-disabled" : ""}`}>
           <input
             className="reader-progress-input"
@@ -115,16 +141,7 @@ export function ReaderShell(props: ReaderShellProps) {
             <span>{progressPercent}%</span>
           </div>
         </div>
-        <button
-          type="button"
-          className="reader-nav-button"
-          onClick={onPrev}
-          disabled={safeCurrent <= minPage || isBusy}
-          aria-label="Página anterior"
-          title="Página anterior"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-        </button>
+        {isRightToLeft ? prevButton : nextButton}
 
         {onZoomChange && (
           <>
@@ -183,8 +200,17 @@ export function ReaderShell(props: ReaderShellProps) {
           <div className="reader-info-modal">
             <h2>Atajos y Navegación</h2>
             <ul>
-              <li>Flecha izquierda o Espacio: página siguiente. Flecha derecha: página anterior (lectura de derecha a izquierda)</li>
-              <li>En pantalla táctil: tocar el lado izquierdo o deslizar hacia la derecha avanza; tocar el lado derecho o deslizar hacia la izquierda retrocede</li>
+              {isRightToLeft ? (
+                <>
+                  <li>Flecha izquierda o Espacio: página siguiente. Flecha derecha: página anterior (lectura de derecha a izquierda)</li>
+                  <li>En pantalla táctil: tocar el lado izquierdo o deslizar hacia la derecha avanza; tocar el lado derecho o deslizar hacia la izquierda retrocede</li>
+                </>
+              ) : (
+                <>
+                  <li>Flecha derecha o Espacio: página siguiente. Flecha izquierda: página anterior (lectura de izquierda a derecha)</li>
+                  <li>En pantalla táctil: tocar el lado derecho o deslizar hacia la izquierda avanza; tocar el lado izquierdo o deslizar hacia la derecha retrocede</li>
+                </>
+              )}
               <li>Doble clic o doble toque: acercar al punto tocado y volver al ajuste de pantalla</li>
               <li>Arrastrar con el mouse o el dedo: desplazar la vista en zoom</li>
               <li>F: entrar / salir de pantalla completa</li>

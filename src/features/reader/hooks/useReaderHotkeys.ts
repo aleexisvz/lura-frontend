@@ -1,6 +1,8 @@
 import { useEffect } from "react";
+import type { ReadingDirection } from "@/features/manga/kind";
 
 type ReaderHotkeysOptions = {
+  direction: ReadingDirection;
   onNext: () => void;
   onPrev: () => void;
   onToggleFullscreen: () => void;
@@ -13,7 +15,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 export function useReaderHotkeys(options: ReaderHotkeysOptions) {
-  const { onNext, onPrev, onToggleFullscreen } = options;
+  const { direction, onNext, onPrev, onToggleFullscreen } = options;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -22,15 +24,18 @@ export function useReaderHotkeys(options: ReaderHotkeysOptions) {
       }
 
       // Manga is read from right to left, so the left arrow goes forward, like a tap on the left side.
+      // Light novels are read from left to right, so the right arrow goes forward.
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        onNext();
+        if (direction === "rtl") onNext();
+        else onPrev();
         return;
       }
 
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        onPrev();
+        if (direction === "rtl") onPrev();
+        else onNext();
         return;
       }
 
@@ -48,5 +53,5 @@ export function useReaderHotkeys(options: ReaderHotkeysOptions) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onNext, onPrev, onToggleFullscreen]);
+  }, [direction, onNext, onPrev, onToggleFullscreen]);
 }
