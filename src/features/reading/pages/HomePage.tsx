@@ -10,6 +10,7 @@ import { getUserRankings } from "@/features/users/api";
 import { getContinueReading } from "@/features/reading/api";
 import { getTags } from "@/features/tags/api";
 import { Manga } from "@/types/domain";
+import { getKindListPath } from "@/features/manga/kind";
 import { HotWeekendBanner } from "@/features/reading/components/HotWeekendBanner";
 
 // Icons
@@ -84,23 +85,34 @@ export function HomePage() {
   const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
   const [isPaused, setIsPaused] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [activeRankingTab, setActiveRankingTab] = useState<"manga" | "books" | "users">("manga");
+  const [activeRankingTab, setActiveRankingTab] = useState<"manga" | "lightNovels" | "books" | "users">(
+    "manga"
+  );
 
-  // Queries. The home page features manga; light novels have their own section.
+  // Queries. Featured titles and recent updates mix manga and light novels; the rankings keep them apart.
   const featuredQuery = useQuery({
-    queryKey: ["manga-featured", "MANGA"],
-    queryFn: () => getFeaturedManga("MANGA"),
+    queryKey: ["manga-featured"],
+    queryFn: () => getFeaturedManga(),
   });
 
   const updatesQuery = useQuery({
-    queryKey: ["manga-recent-updates", "MANGA"],
-    queryFn: () => getRecentMangaUpdates("MANGA"),
+    queryKey: ["manga-recent-updates"],
+    queryFn: () => getRecentMangaUpdates(),
   });
 
-  const rankingsQuery = useQuery({
+  const mangaRankingsQuery = useQuery({
     queryKey: ["manga-rankings", "MANGA"],
     queryFn: () => getMangaRankings("MANGA"),
   });
+
+  const lightNovelRankingsQuery = useQuery({
+    queryKey: ["manga-rankings", "LIGHT_NOVEL"],
+    queryFn: () => getMangaRankings("LIGHT_NOVEL"),
+    enabled: activeRankingTab === "lightNovels",
+  });
+
+  // The manga and light novel tabs share one list.
+  const rankingsQuery = activeRankingTab === "lightNovels" ? lightNovelRankingsQuery : mangaRankingsQuery;
 
   const bookRankingsQuery = useQuery({
     queryKey: ["books-rankings"],
@@ -277,6 +289,9 @@ export function HomePage() {
                 <span className="mp-badge mp-badge-primary">
                   <SparkleIcon /> DESTACADO DE LA SEMANA
                 </span>
+                {currentHero.kind === "LIGHT_NOVEL" && (
+                  <span className="mp-badge mp-badge-muted">LIGHT NOVEL</span>
+                )}
                 {currentHero.status === "FINALIZADO" ? (
                   <span className="mp-badge mp-badge-muted">COMPLETO</span>
                 ) : (
@@ -317,7 +332,7 @@ export function HomePage() {
                   </Link>
                 ) : (
                   <Link
-                    to={`/manga/${currentHero.id}`}
+                    to={`${getKindListPath(currentHero.kind)}/${currentHero.id}`}
                     className="mp-btn mp-btn-primary"
                   >
                     <PlayIcon /> Comenzar a Leer
@@ -325,7 +340,7 @@ export function HomePage() {
                 )}
 
                 <Link
-                  to={`/manga/${currentHero.id}`}
+                  to={`${getKindListPath(currentHero.kind)}/${currentHero.id}`}
                   className="mp-btn mp-btn-secondary"
                 >
                   Ver Detalles
@@ -335,7 +350,7 @@ export function HomePage() {
 
             {/* Hero Right Cover Poster */}
             <div className={`mp-hero-cover-wrap slide-${slideDirection}`}>
-              <Link to={`/manga/${currentHero.id}`} className="mp-hero-poster-link">
+              <Link to={`${getKindListPath(currentHero.kind)}/${currentHero.id}`} className="mp-hero-poster-link">
                 {currentHero.coverUrl ? (
                   <ProtectedImage
                     path={currentHero.coverUrl}
@@ -453,7 +468,7 @@ export function HomePage() {
 
                 return (
                   <article key={manga.id} className="mp-update-card">
-                    <Link to={`/manga/${manga.id}`} className="mp-card-thumb-wrap">
+                    <Link to={`${getKindListPath(manga.kind)}/${manga.id}`} className="mp-card-thumb-wrap">
                       {manga.coverUrl ? (
                         <ProtectedImage
                           path={manga.coverUrl}
@@ -482,7 +497,7 @@ export function HomePage() {
                         <span className="mp-card-kanji">{manga.titleKanji}</span>
                       )}
                       <h3 className="mp-card-title">
-                        <Link to={`/manga/${manga.id}`}>{manga.title}</Link>
+                        <Link to={`${getKindListPath(manga.kind)}/${manga.id}`}>{manga.title}</Link>
                       </h3>
 
                       <div className="mp-card-subinfo">
@@ -494,8 +509,9 @@ export function HomePage() {
                         </span>
                       </div>
 
-                      {manga.tags && manga.tags.length > 0 && (
+                      {(manga.kind === "LIGHT_NOVEL" || (manga.tags && manga.tags.length > 0)) && (
                         <div className="mp-card-tags">
+                          {manga.kind === "LIGHT_NOVEL" && <span className="mp-mini-tag">Light Novel</span>}
                           {manga.tags.slice(0, 2).map((t) => (
                             <span key={t.id} className="mp-mini-tag">
                               {t.name}
@@ -521,6 +537,8 @@ export function HomePage() {
               <span className="mp-section-subtitle">
                 {activeRankingTab === "manga"
                   ? "Los mangas más leídos por la comunidad"
+                  : activeRankingTab === "lightNovels"
+                  ? "Las light novels más leídas por la comunidad"
                   : activeRankingTab === "books"
                   ? "Los libros más leídos por la comunidad"
                   : "Los lectores más activos de la comunidad"}
@@ -537,6 +555,16 @@ export function HomePage() {
               onClick={() => setActiveRankingTab("manga")}
             >
               Mangas
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeRankingTab === "lightNovels"}
+              className={`mp-ranking-tab ${activeRankingTab === "lightNovels" ? "active" : ""}`}
+              onClick={() => setActiveRankingTab("lightNovels")}
+              title="Light Novels"
+            >
+              LN
             </button>
             <button
               type="button"
@@ -558,15 +586,18 @@ export function HomePage() {
             </button>
           </div>
 
-          {/* MANGA TAB */}
-          {activeRankingTab === "manga" && (
+          {/* MANGA AND LIGHT NOVEL TABS */}
+          {(activeRankingTab === "manga" || activeRankingTab === "lightNovels") && (
             <>
               {rankingsQuery.isLoading && <Loading />}
               {rankingsQuery.isError && <ErrorBox error={rankingsQuery.error} />}
 
               {!rankingsQuery.isLoading && mangaRankings.length === 0 ? (
                 <div className="mp-empty-state">
-                  <p>Los rankings de manga se actualizarán a medida que la comunidad comience a leer.</p>
+                  <p>
+                    Los rankings de {activeRankingTab === "lightNovels" ? "light novels" : "manga"} se actualizarán a
+                    medida que la comunidad comience a leer.
+                  </p>
                 </div>
               ) : (
                 <div className="mp-ranking-list">
@@ -578,7 +609,7 @@ export function HomePage() {
                     return (
                       <Link
                         key={`manga-rank-${manga.id}-${rankNum}`}
-                        to={`/manga/${manga.id}`}
+                        to={`${getKindListPath(manga.kind)}/${manga.id}`}
                         className={`mp-ranking-item ${isTop3 ? `top-${rankNum}` : ""}`}
                       >
                         {/* Stylized Rank Number */}
