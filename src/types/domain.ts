@@ -56,8 +56,12 @@ export type Tag = {
   slug: string;
 };
 
+// A light novel is stored and read like a manga, only from left to right.
+export type MangaKind = "MANGA" | "LIGHT_NOVEL";
+
 export type Manga = {
   id: string;
+  kind: MangaKind;
   title: string;
   titleKanji?: string | null;
   author?: string | null;

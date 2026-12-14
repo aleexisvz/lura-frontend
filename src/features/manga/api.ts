@@ -9,7 +9,7 @@ import {
   unwrapArray,
   unwrapObject,
 } from "@/lib/adapters";
-import { Manga, MangaPage, MangaProgress, RecentReader, Tag, Volume, VolumePlan } from "@/types/domain";
+import { Manga, MangaKind, MangaPage, MangaProgress, RecentReader, Tag, Volume, VolumePlan } from "@/types/domain";
 
 function adaptTags(source: Record<string, unknown>) {
   const tagsValue = source.tags;
@@ -39,9 +39,11 @@ function adaptManga(value: unknown): Manga {
       ? adaptVolume(source.latestVolume)
       : null;
   const status = pickString(source, ["status"]) as Manga["status"];
+  const kind: MangaKind = pickString(source, ["kind"]) === "LIGHT_NOVEL" ? "LIGHT_NOVEL" : "MANGA";
 
   return {
     id: pickString(source, ["id", "mangaId"]),
+    kind,
     title: pickString(source, ["title", "name"], "Untitled manga"),
     titleKanji: pickString(source, ["titleKanji"]) || null,
     author: pickString(source, ["author"]) || null,
@@ -79,14 +81,24 @@ function adaptPage(value: unknown): MangaPage {
 type MangaListFilters = {
   tagIds?: string[];
   search?: string;
+  // Without a kind, the list holds both manga and light novels.
+  kind?: MangaKind;
 };
 
+function kindQuery(kind?: MangaKind) {
+  return kind ? `?kind=${kind}` : "";
+}
+
 export async function getMangaList(filters: MangaListFilters = {}) {
+  const params = new URLSearchParams();
   const tagIds = filters.tagIds?.filter(Boolean) ?? [];
-  const query =
-    tagIds.length > 0
-      ? `?tagIds=${encodeURIComponent(tagIds.join(","))}`
-      : "";
+  if (tagIds.length > 0) {
+    params.set("tagIds", tagIds.join(","));
+  }
+  if (filters.kind) {
+    params.set("kind", filters.kind);
+  }
+  const query = params.toString() ? `?${params.toString()}` : "";
   const response = await apiClient.request<unknown>(`/manga${query}`);
   return unwrapArray(response).map(adaptManga);
 }
@@ -103,6 +115,9 @@ export async function getMangaPage(filters: MangaListFilters = {}, cursor: strin
   if (filters.search) {
     params.set("q", filters.search);
   }
+  if (filters.kind) {
+    params.set("kind", filters.kind);
+  }
   if (cursor) {
     params.set("cursor", cursor);
   }
@@ -111,18 +126,18 @@ export async function getMangaPage(filters: MangaListFilters = {}, cursor: strin
   return { items: unwrapArray(data).map(adaptManga), nextCursor, totalCount };
 }
 
-export async function getFeaturedManga(): Promise<Manga[]> {
-  const response = await apiClient.request<unknown>("/manga/featured");
+export async function getFeaturedManga(kind?: MangaKind): Promise<Manga[]> {
+  const response = await apiClient.request<unknown>(`/manga/featured${kindQuery(kind)}`);
   return unwrapArray(response).map(adaptManga);
 }
 
-export async function getRecentMangaUpdates(): Promise<Manga[]> {
-  const response = await apiClient.request<unknown>("/manga/recent-updates");
+export async function getRecentMangaUpdates(kind?: MangaKind): Promise<Manga[]> {
+  const response = await apiClient.request<unknown>(`/manga/recent-updates${kindQuery(kind)}`);
   return unwrapArray(response).map(adaptManga);
 }
 
-export async function getMangaRankings() {
-  const response = await apiClient.request<unknown>("/manga/rankings");
+export async function getMangaRankings(kind?: MangaKind) {
+  const response = await apiClient.request<unknown>(`/manga/rankings${kindQuery(kind)}`);
   return unwrapArray(response).map((item) => {
     const source = unwrapObject(item);
     return {
@@ -235,6 +250,7 @@ export async function createManga(payload: {
   author?: string;
   description?: string;
   tagIds?: string[];
+  kind?: MangaKind;
 }) {
   return apiClient.request("/manga", {
     method: "POST",
@@ -249,6 +265,7 @@ export async function updateManga(payload: {
   author?: string;
   description?: string;
   tagIds?: string[];
+  kind?: MangaKind;
 }) {
   const { mangaId, ...body } = payload;
   return apiClient.request(`/manga/${mangaId}`, {
