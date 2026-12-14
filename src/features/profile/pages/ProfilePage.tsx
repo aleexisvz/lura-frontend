@@ -291,7 +291,7 @@ export function ProfilePage() {
   const readingLevel = displayUser?.readingLevel ?? statsData?.readingLevel ?? 1;
 
   const [recentTab, setRecentTab] = useState<"manga" | "books">("manga");
-  const [statsTab, setStatsTab] = useState<"manga" | "books">("manga");
+  const [statsTab, setStatsTab] = useState<"manga" | "lightNovels" | "books">("manga");
   const [lastReadTab, setLastReadTab] = useState<"manga" | "books">("manga");
 
   const lastReadVolumeItems = useMemo(
@@ -509,6 +509,13 @@ export function ProfilePage() {
                 </button>
                 <button
                   type="button"
+                  className={`profile-recent-tab${statsTab === "lightNovels" ? " active" : ""}`}
+                  onClick={() => setStatsTab("lightNovels")}
+                >
+                  Light Novels
+                </button>
+                <button
+                  type="button"
                   className={`profile-recent-tab${statsTab === "books" ? " active" : ""}`}
                   onClick={() => setStatsTab("books")}
                 >
@@ -591,11 +598,13 @@ export function ProfilePage() {
                   </div>
                   <div className="stat-kpi-item">
                     <span className="stat-kpi-label">
-                      {statsTab === "books" ? "Libros" : "Mangas"}
+                      {statsTab === "books" ? "Libros" : statsTab === "lightNovels" ? "Light Novels" : "Mangas"}
                     </span>
                     <span className="stat-kpi-val">
                       {statsTab === "books"
                         ? statsData.totalBooksRead ?? 0
+                        : statsTab === "lightNovels"
+                        ? statsData.totalLightNovelsRead ?? 0
                         : statsData.totalMangasRead ?? statsData.totalSeriesRead ?? 0}
                     </span>
                   </div>
@@ -606,6 +615,8 @@ export function ProfilePage() {
                     <span className="stat-kpi-val">
                       {statsTab === "books"
                         ? statsData.totalChaptersRead ?? 0
+                        : statsTab === "lightNovels"
+                        ? statsData.totalLightNovelVolumesRead ?? 0
                         : statsData.totalVolumesRead ?? 0}
                     </span>
                   </div>

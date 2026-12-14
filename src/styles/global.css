@@ -4299,6 +4299,7 @@ button.mp-hero-dot.active,
 .profile-recent-header,
 .profile-last-read-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
