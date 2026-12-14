@@ -131,6 +131,8 @@ export type ReadingStats = {
   totalChaptersRead: number;
   totalMangasRead: number;
   totalSeriesRead: number;
+  totalLightNovelVolumesRead: number;
+  totalLightNovelsRead: number;
   totalBooksRead: number;
   readingLevel: number;
   readingXpTotal: number;

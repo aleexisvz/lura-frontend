@@ -125,6 +125,8 @@ export async function getPublicProfile(username: string): Promise<PublicUserProf
       totalChaptersRead: pickNumber(statsSource, ["totalChaptersRead", "chaptersRead"], 0),
       totalMangasRead: pickNumber(statsSource, ["totalMangasRead", "mangasRead"], 0),
       totalSeriesRead: pickNumber(statsSource, ["totalSeriesRead", "seriesRead"], 0),
+      totalLightNovelVolumesRead: pickNumber(statsSource, ["totalLightNovelVolumesRead"], 0),
+      totalLightNovelsRead: pickNumber(statsSource, ["totalLightNovelsRead"], 0),
       totalBooksRead: pickNumber(statsSource, ["totalBooksRead", "booksRead"], 0),
       readingLevel: Math.max(1, pickNumber(statsSource, ["readingLevel"], 1)),
       readingXpTotal: Math.max(0, pickNumber(statsSource, ["readingXpTotal"], 0)),

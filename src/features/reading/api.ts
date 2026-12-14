@@ -109,6 +109,8 @@ export async function getReadingStats(): Promise<ReadingStats> {
     totalChaptersRead: pickNumber(source, ["totalChaptersRead", "chaptersRead"], 0),
     totalMangasRead: pickNumber(source, ["totalMangasRead", "mangasRead"], 0),
     totalSeriesRead: pickNumber(source, ["totalSeriesRead", "seriesRead"], 0),
+    totalLightNovelVolumesRead: pickNumber(source, ["totalLightNovelVolumesRead"], 0),
+    totalLightNovelsRead: pickNumber(source, ["totalLightNovelsRead"], 0),
     totalBooksRead: pickNumber(source, ["totalBooksRead", "booksRead"], 0),
     readingLevel: Math.max(1, pickNumber(source, ["readingLevel"], 1)),
     readingXpTotal: Math.max(0, pickNumber(source, ["readingXpTotal"], 0)),
