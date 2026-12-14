@@ -6,6 +6,7 @@ import { Loading } from "@/components/Loading";
 import { ProtectedImage } from "@/components/ProtectedImage";
 import { getContinueReading, getReadingStats, getRecentSeries } from "@/features/reading/api";
 import { getMe, getPublicProfile, updateUsername, uploadProfileImage } from "@/features/users/api";
+import { getKindListPath } from "@/features/manga/kind";
 
 function formatRegistrationDate(createdAt: string): string {
   if (!createdAt) return "Registro: fecha no disponible";
@@ -290,9 +291,9 @@ export function ProfilePage() {
   const rawContinueReading = isViewingOtherUser ? publicProfileQuery.data?.continueReading : continueReadingQuery.data;
   const readingLevel = displayUser?.readingLevel ?? statsData?.readingLevel ?? 1;
 
-  const [recentTab, setRecentTab] = useState<"manga" | "books">("manga");
+  const [recentTab, setRecentTab] = useState<"manga" | "lightNovels" | "books">("manga");
   const [statsTab, setStatsTab] = useState<"manga" | "lightNovels" | "books">("manga");
-  const [lastReadTab, setLastReadTab] = useState<"manga" | "books">("manga");
+  const [lastReadTab, setLastReadTab] = useState<"manga" | "lightNovels" | "books">("manga");
 
   const lastReadVolumeItems = useMemo(
     () =>
@@ -319,11 +320,19 @@ export function ProfilePage() {
 
   const filteredLastReadItems = useMemo(
     () =>
-      lastReadVolumeItems.filter((item) =>
-        lastReadTab === "books" ? item.contentType === "BOOK" : item.contentType !== "BOOK"
-      ),
+      lastReadVolumeItems.filter((item) => {
+        if (lastReadTab === "books") return item.contentType === "BOOK";
+        if (item.contentType === "BOOK") return false;
+        // Light novels are manga content with their own kind.
+        const isLightNovel = item.kind === "LIGHT_NOVEL";
+        return lastReadTab === "lightNovels" ? isLightNovel : !isLightNovel;
+      }),
     [lastReadTab, lastReadVolumeItems]
   );
+
+  // The Manga and Light Novels tabs of the recent activity share one grid.
+  const recentMangaItems =
+    (recentTab === "lightNovels" ? recentSeriesData?.lightNovels : recentSeriesData?.manga) ?? [];
 
   if (isViewingOtherUser && publicProfileQuery.isLoading) {
     return (
@@ -641,6 +650,13 @@ export function ProfilePage() {
                 </button>
                 <button
                   type="button"
+                  className={`profile-recent-tab${recentTab === "lightNovels" ? " active" : ""}`}
+                  onClick={() => setRecentTab("lightNovels")}
+                >
+                  Light Novels
+                </button>
+                <button
+                  type="button"
                   className={`profile-recent-tab${recentTab === "books" ? " active" : ""}`}
                   onClick={() => setRecentTab("books")}
                 >
@@ -652,15 +668,17 @@ export function ProfilePage() {
             {!isViewingOtherUser && recentSeriesQuery.isError && <ErrorBox error={recentSeriesQuery.error} />}
             {recentSeriesData && (
               <div className="profile-recent-sections">
-                {recentTab === "manga" && (
-                  recentSeriesData.manga.length === 0 ? (
-                    <p className="muted-text">No hay mangas recientes.</p>
+                {recentTab !== "books" && (
+                  recentMangaItems.length === 0 ? (
+                    <p className="muted-text">
+                      {recentTab === "lightNovels" ? "No hay light novels recientes." : "No hay mangas recientes."}
+                    </p>
                   ) : (
                     <div className="profile-recent-grid">
-                      {recentSeriesData.manga.map((item) => (
+                      {recentMangaItems.map((item) => (
                         <Link
                           key={`manga-${item.contentId}`}
-                          to={`/manga/${item.contentId}`}
+                          to={`${getKindListPath(recentTab === "lightNovels" ? "LIGHT_NOVEL" : "MANGA")}/${item.contentId}`}
                           className="profile-recent-card-item"
                         >
                           {item.coverUrl ? (
@@ -729,6 +747,13 @@ export function ProfilePage() {
               </button>
               <button
                 type="button"
+                className={`profile-recent-tab${lastReadTab === "lightNovels" ? " active" : ""}`}
+                onClick={() => setLastReadTab("lightNovels")}
+              >
+                Light Novels
+              </button>
+              <button
+                type="button"
                 className={`profile-recent-tab${lastReadTab === "books" ? " active" : ""}`}
                 onClick={() => setLastReadTab("books")}
               >
@@ -745,6 +770,8 @@ export function ProfilePage() {
               <p className="muted-text">
                 {lastReadTab === "books"
                   ? "No hay books en curso por ahora."
+                  : lastReadTab === "lightNovels"
+                  ? "No hay light novels en curso por ahora."
                   : "No hay capitulos en curso por ahora."}
               </p>
             )}
@@ -761,7 +788,7 @@ export function ProfilePage() {
                   isViewingOtherUser
                     ? item.contentType === "BOOK"
                       ? `/books/${item.bookId}`
-                      : `/manga/${item.mangaId}`
+                      : `${getKindListPath(item.kind ?? "MANGA")}/${item.mangaId}`
                     : item.contentType === "BOOK"
                     ? `/books/${item.bookId}/read`
                     : `/reader/${item.mangaId}/${item.volumeId}/${item.pageNumber}`

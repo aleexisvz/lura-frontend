@@ -88,6 +88,7 @@ export async function getPublicProfile(username: string): Promise<PublicUserProf
     const contentType = pickString(s, ["contentType"], "MANGA");
     return {
       contentType: contentType === "BOOK" ? ("BOOK" as const) : ("MANGA" as const),
+      kind: pickString(s, ["kind"]) === "LIGHT_NOVEL" ? ("LIGHT_NOVEL" as const) : ("MANGA" as const),
       bookId: pickString(s, ["bookId"]),
       title: pickString(s, ["title"]),
       chapterLabel: pickString(s, ["chapterLabel", "sectionLabel"]),
@@ -140,6 +141,7 @@ export async function getPublicProfile(username: string): Promise<PublicUserProf
     },
     recentSeries: {
       manga: mapRecentItems(recentSeriesSource["manga"]),
+      lightNovels: mapRecentItems(recentSeriesSource["lightNovels"]),
       books: mapRecentItems(recentSeriesSource["books"]),
     },
     continueReading,

@@ -107,6 +107,8 @@ export type MangaProgress = {
 
 export type ContinueReadingItem = {
   contentType?: "MANGA" | "BOOK";
+  // Only for MANGA content: light novels are read as manga.
+  kind?: MangaKind;
   bookId?: string;
   title?: string;
   chapterLabel?: string;
@@ -158,6 +160,7 @@ export type RecentSeriesItem = {
 
 export type RecentSeriesResponse = {
   manga: RecentSeriesItem[];
+  lightNovels: RecentSeriesItem[];
   books: RecentSeriesItem[];
 };
 
