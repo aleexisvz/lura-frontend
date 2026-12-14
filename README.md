@@ -142,13 +142,15 @@ src/
 | `/register` | Público | Formulario de registro de usuario |
 | `/` | Autenticado | Inicio con tarjetas de "Continuar leyendo" y progreso general |
 | `/manga` | Autenticado | Catálogo de mangas con filtros y buscador |
+| `/light-novels` | Autenticado | Light novel catalog. Same list, filters and tags as the manga catalog, without the manga/manhwa type filter |
+| `/light-novels/:mangaId` | Autenticado | Light novel detail: the manga detail page under the Light Novels menu item |
 | `/manga/:mangaId` | Autenticado | Ficha técnica del manga, lista de volúmenes y estado de completitud (on phones the volumes are shown 10 at a time, with a page bar above and below the list that opens on the page of the volume being read) |
 | `/reader/:mangaId/:volumeId/:pageNumber` | Autenticado | Lector de manga con precarga de páginas, tracking y atajos de teclado |
 | `/books` | Autenticado | Catálogo de libros digitales |
 | `/books/:bookId` | Autenticado | Detalle del libro, sinopsis y botón de lectura/reanudación |
 | `/reader/book/:bookId` | Autenticado | Lector EPUB interactivo con modo doble página, temas y notas |
-| `/profile` | Autenticado | Perfil de usuario, nivel de XP, eventos activos e historial de lectura |
-| `/admin` | Admin | Panel de carga y administración de mangas, volúmenes y libros EPUB. Un manga se puede eliminar desde su estudio ("Zona de peligro"): se pide escribir el título y se restan la XP, el nivel y el tiempo de lectura que generó a cada lector |
+| `/profile` | Autenticado | Perfil de usuario, nivel de XP, eventos activos e historial de lectura. The reading stats have Manga, Light Novels and Books tabs: reading time and pages are one total, and each tab shows its finished titles and volumes |
+| `/admin` | Admin | Panel de carga y administración de mangas, volúmenes y libros EPUB. The upload wizard and the edit form choose the format: Manga or Light Novel. Un manga se puede eliminar desde su estudio ("Zona de peligro"): se pide escribir el título y se restan la XP, el nivel y el tiempo de lectura que generó a cada lector |
 | `/promote` | Admin | Herramienta para promover usuarios al rol de Administrador |
 
 ---
@@ -159,6 +161,7 @@ src/
 - **Precarga Inteligente**: Precarga en segundo plano 3 páginas hacia adelante y 1 hacia atrás mediante elementos `<img>` ocultos para transiciones instantáneas sin esperas de red.
 - **Protección contra Clics Rápidos (Cooldown)**: Bloqueo suave de 400 ms entre cambios de página para evitar condiciones de carrera o peticiones desordenadas. No limita el XP, que depende del tiempo de lectura y se calcula en el servidor.
 - **Touch Page Turning**: On touch screens, tap the left side of the page (the left 35%) or swipe from left to right to go to the next page, as in manga (right to left reading). Tap the right side or swipe from right to left to go back. Taps in the middle do nothing. A single tap waits about 300 ms so a double tap can still zoom. While the page is zoomed, dragging moves the page and taps or swipes do not turn it. The keyboard follows the same direction: the left arrow (or Space) goes to the next page and the right arrow goes back. The on-screen buttons match: the left button goes to the next page and the right one goes back. The slider still runs from the first page on the left to the last one on the right.
+- **Light Novels**: Light novels open in the same reader, read from left to right: tap the right side or swipe from right to left to go forward, the right arrow (or Space) goes to the next page, and the on-screen buttons swap. The keyboard help in the reader describes the direction of the open title.
 - **Double Click / Double Tap Zoom**: Zooms to 200% on the clicked or tapped point and fits the page back to the screen on the next double click or tap. While zoomed, the page can be dragged with the mouse or a finger. The slider and the +/- buttons keep working as before.
 - **Detección de Inactividad (AFK)**: Pausa automática de la sesión de lectura tras periodos prolongados de inactividad para registrar el tiempo real de lectura.
 - **Progress Saving**: The reading progress is sent once per page rested on, not on every page turn. It goes out at once when a volume is opened or its last page is reached, and otherwise after 5 seconds on the same page. Going back to an earlier page sends nothing, and what is pending is sent when the tab is hidden or the reader is left.
