@@ -18,6 +18,7 @@ export async function getContinueReading(): Promise<ContinueReadingItem[]> {
       const contentType = pickString(source, ["contentType"], "MANGA");
       return {
         contentType: contentType === "BOOK" ? "BOOK" : "MANGA",
+        kind: pickString(source, ["kind"]) === "LIGHT_NOVEL" ? "LIGHT_NOVEL" : "MANGA",
         bookId: pickString(source, ["bookId"]),
         title: pickString(source, ["title"]),
         chapterLabel: pickString(source, ["chapterLabel", "sectionLabel"]),
@@ -141,6 +142,7 @@ export async function getRecentSeries(limit = 12): Promise<RecentSeriesResponse>
 
   return {
     manga: mapRecentItems(source.manga),
+    lightNovels: mapRecentItems(source.lightNovels),
     books: mapRecentItems(source.books),
   };
 }
