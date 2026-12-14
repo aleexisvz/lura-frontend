@@ -1,6 +1,6 @@
 import { useState, useRef, ChangeEvent, DragEvent, FormEvent, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Tag, VolumePlan } from "@/types/domain";
+import { MangaKind, Tag, VolumePlan } from "@/types/domain";
 import {
   createManga,
   uploadMangaCover,
@@ -72,6 +72,7 @@ export function MangaUploadWizardModal({
   const [parsedData, setParsedData] = useState<ParsedMangaFolder | null>(null);
 
   // Editable fields in Step 2
+  const [kind, setKind] = useState<MangaKind>("MANGA");
   const [title, setTitle] = useState("");
   const [titleKanji, setTitleKanji] = useState("");
   const [author, setAuthor] = useState("");
@@ -102,6 +103,7 @@ export function MangaUploadWizardModal({
     if (!isOpen) {
       setCurrentStep(1);
       setParsedData(null);
+      setKind("MANGA");
       setTitle("");
       setTitleKanji("");
       setAuthor("");
@@ -291,6 +293,7 @@ export function MangaUploadWizardModal({
       // 2. Create Manga
       setPublishingStage(`2/4: Registrando "${title.trim()}" en la biblioteca...`);
       const createdManga = (await createManga({
+        kind,
         title: title.trim(),
         titleKanji: titleKanji.trim() || undefined,
         author: author.trim() || undefined,
@@ -483,7 +486,15 @@ export function MangaUploadWizardModal({
                 {/* Left: Metadata form */}
                 <div className="form-grid">
                   <label className="form-field">
-                    <span>Título del Manga *</span>
+                    <span>Formato *</span>
+                    <select value={kind} onChange={(e) => setKind(e.target.value as MangaKind)}>
+                      <option value="MANGA">Manga (derecha a izquierda)</option>
+                      <option value="LIGHT_NOVEL">Light Novel (izquierda a derecha)</option>
+                    </select>
+                  </label>
+
+                  <label className="form-field">
+                    <span>Título *</span>
                     <input
                       type="text"
                       value={title}
