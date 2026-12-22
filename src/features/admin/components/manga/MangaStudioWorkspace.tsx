@@ -86,12 +86,14 @@ export function MangaStudioWorkspace({
     }
   }, [volumes]);
 
-  // Expand first volume by default if none expanded
+  // Expand the first volume once, when the list arrives, so it can still be closed afterwards.
+  const hasAutoExpandedRef = useRef(false);
   useEffect(() => {
-    if (volumes.length > 0 && !expandedVolumeId) {
-      setExpandedVolumeId(volumes[0].id);
+    if (volumes.length > 0 && !hasAutoExpandedRef.current) {
+      hasAutoExpandedRef.current = true;
+      setExpandedVolumeId((current) => current ?? volumes[0].id);
     }
-  }, [volumes, expandedVolumeId]);
+  }, [volumes]);
 
   // Mutations
   const updateMangaMutation = useMutation({
