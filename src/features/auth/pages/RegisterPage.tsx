@@ -12,7 +12,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"USER" | "ADMIN">("USER");
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const mutation = useMutation({
@@ -27,7 +26,7 @@ export function RegisterPage() {
     event.preventDefault();
     setValidationError(null);
 
-    const parsed = registerSchema.safeParse({ email, username, password, role });
+    const parsed = registerSchema.safeParse({ email, username, password });
     if (!parsed.success) {
       setValidationError(parsed.error.issues[0]?.message ?? "Formulario invalido");
       return;
@@ -39,7 +38,6 @@ export function RegisterPage() {
   return (
     <section className="auth-card">
       <h1>Crear cuenta</h1>
-      <p className="muted-text">Podras registrar usuario normal o admin para pruebas.</p>
       <form onSubmit={onSubmit} className="form-grid">
         <label>
           Email
@@ -68,13 +66,6 @@ export function RegisterPage() {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-        </label>
-        <label>
-          Rol
-          <select value={role} onChange={(event) => setRole(event.target.value as "USER" | "ADMIN")}>
-            <option value="USER">USER</option>
-            <option value="ADMIN">ADMIN</option>
-          </select>
         </label>
         {validationError && <p className="error-text">{validationError}</p>}
         {mutation.isError && <ErrorBox error={mutation.error} />}
