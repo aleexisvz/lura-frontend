@@ -536,12 +536,12 @@ export function HomePage() {
               </h2>
               <span className="mp-section-subtitle">
                 {activeRankingTab === "manga"
-                  ? "Los mangas más leídos por la comunidad"
+                  ? "The most read manga in the community"
                   : activeRankingTab === "lightNovels"
-                  ? "Las light novels más leídas por la comunidad"
+                  ? "The most read light novels in the community"
                   : activeRankingTab === "books"
-                  ? "Los libros más leídos por la comunidad"
-                  : "Los lectores más activos de la comunidad"}
+                  ? "The most read books in the community"
+                  : "The most active readers in the community"}
               </span>
             </div>
           </div>
@@ -554,7 +554,7 @@ export function HomePage() {
               className={`mp-ranking-tab ${activeRankingTab === "manga" ? "active" : ""}`}
               onClick={() => setActiveRankingTab("manga")}
             >
-              Mangas
+              Manga
             </button>
             <button
               type="button"
@@ -562,9 +562,8 @@ export function HomePage() {
               aria-selected={activeRankingTab === "lightNovels"}
               className={`mp-ranking-tab ${activeRankingTab === "lightNovels" ? "active" : ""}`}
               onClick={() => setActiveRankingTab("lightNovels")}
-              title="Light Novels"
             >
-              LN
+              Light Novel
             </button>
             <button
               type="button"
@@ -573,7 +572,7 @@ export function HomePage() {
               className={`mp-ranking-tab ${activeRankingTab === "books" ? "active" : ""}`}
               onClick={() => setActiveRankingTab("books")}
             >
-              Libros
+              Books
             </button>
             <button
               type="button"
@@ -582,7 +581,7 @@ export function HomePage() {
               className={`mp-ranking-tab ${activeRankingTab === "users" ? "active" : ""}`}
               onClick={() => setActiveRankingTab("users")}
             >
-              Usuarios
+              Users
             </button>
           </div>
 
@@ -595,8 +594,8 @@ export function HomePage() {
               {!rankingsQuery.isLoading && mangaRankings.length === 0 ? (
                 <div className="mp-empty-state">
                   <p>
-                    Los rankings de {activeRankingTab === "lightNovels" ? "light novels" : "manga"} se actualizarán a
-                    medida que la comunidad comience a leer.
+                    {activeRankingTab === "lightNovels" ? "Light novel" : "Manga"} rankings will update as the community
+                    starts reading.
                   </p>
                 </div>
               ) : (
@@ -667,7 +666,7 @@ export function HomePage() {
 
               {!bookRankingsQuery.isLoading && bookRankings.length === 0 ? (
                 <div className="mp-empty-state">
-                  <p>Los rankings de libros se actualizarán a medida que la comunidad comience a leer.</p>
+                  <p>Book rankings will update as the community starts reading.</p>
                 </div>
               ) : (
                 <div className="mp-ranking-list">
@@ -710,7 +709,7 @@ export function HomePage() {
 
                           <div className="mp-ranking-meta-row">
                             <span className="mp-ranking-author">
-                              {book.author || "Libro"}
+                              {book.author || "Book"}
                             </span>
                             <span className="mp-ranking-views">
                               <FireIcon /> {item.readersCount > 0 ? `${item.readersCount} views` : "Popular"}
@@ -733,7 +732,7 @@ export function HomePage() {
 
               {!userRankingsQuery.isLoading && userRankings.length === 0 ? (
                 <div className="mp-empty-state">
-                  <p>Los rankings de usuarios se actualizarán a medida que la comunidad acumule XP.</p>
+                  <p>User rankings will update as the community earns XP.</p>
                 </div>
               ) : (
                 <div className="mp-ranking-list">
@@ -774,12 +773,12 @@ export function HomePage() {
                           </div>
 
                           <span className="mp-ranking-kanji">
-                            {user.role === "ADMIN" ? "Administrador" : "Lector"}
+                            {user.role === "ADMIN" ? "Administrator" : "Reader"}
                           </span>
 
                           <div className="mp-ranking-meta-row">
                             <span className="mp-ranking-author">
-                              Nivel {user.readingLevel}
+                              Level {user.readingLevel}
                             </span>
                             <span className="mp-ranking-views">
                               <FireIcon /> {user.readingXpTotal} XP

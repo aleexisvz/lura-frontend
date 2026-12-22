@@ -2045,7 +2045,9 @@ button.mp-hero-dot.active,
 }
 
 .mp-ranking-tab {
-  flex: 1;
+  /* Sized by its label, so the longest one stays on one line. */
+  flex: 1 1 auto;
+  white-space: nowrap;
   padding: 0.45rem 0.6rem;
   font-size: 0.82rem;
   font-weight: 600;
