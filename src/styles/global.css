@@ -2272,8 +2272,11 @@ button.mp-hero-dot.active,
   transition: color 0.15s ease;
 }
 
-.expandable-text-toggle:hover {
+/* A text link: no background or lift from the general button hover. */
+.expandable-text-toggle:hover:not(:disabled) {
+  background: transparent;
   color: var(--mp-red);
+  transform: none;
 }
 
 /* Quick Categories Card */
@@ -5204,9 +5207,11 @@ button.mp-hero-dot.active,
   opacity: 0.65;
 }
 
-.book-turn-arrow:hover {
+.book-turn-arrow:hover:not(:disabled) {
   opacity: 1 !important;
   background: rgba(0, 0, 0, 0.12);
+  /* Keep it centered: the general button hover replaces the transform. */
+  transform: translateY(-50%);
 }
 
 .book-turn-left {

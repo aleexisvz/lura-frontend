@@ -155,8 +155,10 @@
   cursor: pointer;
 }
 
-.clear-search-btn:hover {
+.clear-search-btn:hover:not(:disabled) {
   color: var(--text-main);
+  /* Keep it centered: the general button hover replaces the transform. */
+  transform: translateY(-50%);
 }
 
 .admin-select {
@@ -461,6 +463,11 @@
   padding: 0.4rem 0.85rem;
   border-radius: var(--radius-full);
   white-space: nowrap;
+}
+
+/* Keep it centered while it lifts: the general button hover replaces the transform. */
+.cover-change-btn:hover:not(:disabled) {
+  transform: translateX(-50%) translateY(-1px);
 }
 
 .manga-info-preview {
