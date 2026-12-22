@@ -155,6 +155,16 @@ src/
 
 ---
 
+## Session
+
+The token expires quickly (`JWT_EXPIRES_IN` in `lura-backend`, 15 minutes by default) and is renewed with `POST /auth/refresh`. `apiClient` renews it before an authenticated request once half of its lifetime has passed, and a running manga publication also checks every 10 seconds, because one volume can take longer than the lifetime to upload.
+
+- A session with no requests for a whole token lifetime expires and goes back to `/login`.
+- Renewal stops 12 hours after login (`SESSION_MAX_AGE_SECONDS` in the backend).
+- Requires a `lura-backend` with `/auth/refresh`. Without it, the session simply ends when the token expires.
+
+---
+
 ## Características Clave del Lector
 
 ### 1. Lector de Manga
