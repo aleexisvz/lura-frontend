@@ -11,8 +11,7 @@ export const registerSchema = loginSchema.extend({
     .trim()
     .min(2, "El username debe tener al menos 2 caracteres")
     .max(32, "El username no puede superar 32 caracteres")
-    .regex(/^[\p{L}\p{N}_-]+$/u, "Solo letras, caracteres japoneses/kanji, números, guión y guión bajo"),
-  role: z.enum(["USER", "ADMIN"]).default("USER")
+    .regex(/^[\p{L}\p{N}_-]+$/u, "Solo letras, caracteres japoneses/kanji, números, guión y guión bajo")
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
