@@ -5,6 +5,7 @@ import { deleteManga } from "@/features/manga/api";
 import { ErrorBox } from "@/components/ErrorBox";
 import { ApiError } from "@/lib/apiClient";
 import { useMangaUpload } from "../../hooks/useMangaUpload";
+import { formatCompactNumber } from "@/lib/format";
 
 interface DeleteMangaModalProps {
   manga: Manga;
@@ -117,7 +118,7 @@ export function DeleteMangaModal({ manga, onClose, onDeleted }: DeleteMangaModal
                   Lectores afectados: <strong>{result.usersAffected}</strong>
                 </li>
                 <li>
-                  XP restada: <strong>{result.xpRemoved}</strong>
+                  XP restada: <strong>{formatCompactNumber(result.xpRemoved)}</strong>
                 </li>
                 <li>
                   Tiempo de lectura restado:{" "}

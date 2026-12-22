@@ -12,6 +12,7 @@ import { getTags } from "@/features/tags/api";
 import { Manga } from "@/types/domain";
 import { getKindListPath } from "@/features/manga/kind";
 import { HotWeekendBanner } from "@/features/reading/components/HotWeekendBanner";
+import { formatCompactNumber } from "@/lib/format";
 
 // Icons
 const FireIcon = () => (
@@ -781,7 +782,7 @@ export function HomePage() {
                               Level {user.readingLevel}
                             </span>
                             <span className="mp-ranking-views">
-                              <FireIcon /> {user.readingXpTotal} XP
+                              <FireIcon /> {formatCompactNumber(user.readingXpTotal)} XP
                             </span>
                           </div>
                         </div>
