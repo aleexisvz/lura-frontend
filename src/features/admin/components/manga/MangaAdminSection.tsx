@@ -3,7 +3,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Manga, Tag } from "@/types/domain";
 import { getMangaPage } from "@/features/manga/api";
 import { MangaStudioWorkspace } from "./MangaStudioWorkspace";
-import { MangaUploadWizardModal } from "./MangaUploadWizardModal";
+import { useMangaUpload } from "../../hooks/useMangaUpload";
 
 interface MangaAdminSectionProps {
   tags: Tag[];
@@ -13,7 +13,11 @@ export function MangaAdminSection({ tags }: MangaAdminSectionProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTagFilter, setSelectedTagFilter] = useState<string>("");
   const [selectedMangaId, setSelectedMangaId] = useState<string | null>(null);
-  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const { openWizard, focusMangaId } = useMangaUpload();
+
+  useEffect(() => {
+    if (focusMangaId) setSelectedMangaId(focusMangaId);
+  }, [focusMangaId]);
 
   // Search and tag filter run on the server; wait briefly after typing before asking.
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -59,7 +63,7 @@ export function MangaAdminSection({ tags }: MangaAdminSectionProps) {
           <button
             type="button"
             className="primary-button btn-gold-glow"
-            onClick={() => setIsWizardOpen(true)}
+            onClick={openWizard}
           >
             ⚡ Nuevo (Wizard mode)
           </button>
@@ -127,7 +131,7 @@ export function MangaAdminSection({ tags }: MangaAdminSectionProps) {
               <button
                 type="button"
                 className="secondary-button btn-sm"
-                onClick={() => setIsWizardOpen(true)}
+                onClick={openWizard}
               >
                 + Crear el primero
               </button>
@@ -210,7 +214,7 @@ export function MangaAdminSection({ tags }: MangaAdminSectionProps) {
               <button
                 type="button"
                 className="primary-button"
-                onClick={() => setIsWizardOpen(true)}
+                onClick={openWizard}
               >
                 + Crear Nuevo Manga
               </button>
@@ -219,15 +223,6 @@ export function MangaAdminSection({ tags }: MangaAdminSectionProps) {
         </div>
       </div>
 
-      {/* Fast Upload Wizard Modal */}
-      <MangaUploadWizardModal
-        isOpen={isWizardOpen}
-        onClose={() => setIsWizardOpen(false)}
-        availableTags={tags}
-        onCreatedSuccess={(newId) => {
-          if (newId) setSelectedMangaId(newId);
-        }}
-      />
     </div>
   );
 }

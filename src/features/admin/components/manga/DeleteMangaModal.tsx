@@ -4,6 +4,7 @@ import { Manga } from "@/types/domain";
 import { deleteManga } from "@/features/manga/api";
 import { ErrorBox } from "@/components/ErrorBox";
 import { ApiError } from "@/lib/apiClient";
+import { useMangaUpload } from "../../hooks/useMangaUpload";
 
 interface DeleteMangaModalProps {
   manga: Manga;
@@ -32,6 +33,9 @@ export function DeleteMangaModal({ manga, onClose, onDeleted }: DeleteMangaModal
   const [confirmation, setConfirmation] = useState("");
 
   const attempts = useRef(0);
+  const { job } = useMangaUpload();
+  // Deleting a manga that is still receiving files would leave the upload failing halfway.
+  const isUploading = job.status === "running" && job.mangaId === manga.id;
 
   const deleteMutation = useMutation({
     mutationFn: (mangaId: string) => {
@@ -140,7 +144,7 @@ export function DeleteMangaModal({ manga, onClose, onDeleted }: DeleteMangaModal
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (isMatch) deleteMutation.mutate(manga.id);
+              if (isMatch && !isUploading) deleteMutation.mutate(manga.id);
             }}
           >
             <div className="modal-body delete-manga-body">
@@ -169,6 +173,12 @@ export function DeleteMangaModal({ manga, onClose, onDeleted }: DeleteMangaModal
                   disabled={deleteMutation.isPending}
                 />
               </label>
+              {isUploading && (
+                <p className="error-text">
+                  Este manga todavía se está publicando. Espera a que termine o cancela la
+                  publicación antes de eliminarlo.
+                </p>
+              )}
               {deleteMutation.isError && (
                 <ErrorBox
                   error={deleteMutation.error}
@@ -188,7 +198,7 @@ export function DeleteMangaModal({ manga, onClose, onDeleted }: DeleteMangaModal
               <button
                 type="submit"
                 className="danger-button"
-                disabled={!isMatch || deleteMutation.isPending}
+                disabled={!isMatch || isUploading || deleteMutation.isPending}
               >
                 {deleteMutation.isPending ? "Eliminando..." : "Eliminar definitivamente"}
               </button>
