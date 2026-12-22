@@ -2016,3 +2016,80 @@
   justify-content: flex-end;
   gap: 0.6rem;
 }
+
+/* Upload wizard: minimizing, confirmations and the floating bubble */
+.wizard-modal {
+  animation: wizard-expand 0.22s ease-out;
+  transform-origin: bottom right;
+}
+
+@keyframes wizard-expand {
+  from { opacity: 0; transform: translate(30%, 30%) scale(0.2); }
+  to { opacity: 1; transform: none; }
+}
+
+.modal-header-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.upload-confirm-dialog {
+  max-width: 460px;
+}
+
+.upload-consequences {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* Below the modals (1000) so it never covers a dialog. */
+.upload-bubble {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 900;
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border: none;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent-gold) var(--upload-progress), var(--border-medium) 0);
+  box-shadow: var(--shadow-modal);
+  cursor: pointer;
+  animation: upload-bubble-in 0.2s ease-out;
+}
+
+.upload-bubble-error,
+.upload-bubble-cancelled {
+  background: var(--danger);
+}
+
+.upload-bubble-core {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--accent-gold);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+@keyframes upload-bubble-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-modal,
+  .upload-bubble {
+    animation: none;
+  }
+}

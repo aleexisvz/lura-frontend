@@ -6,6 +6,8 @@ import { getMe } from "@/features/users/api";
 import { ProtectedImage } from "@/components/ProtectedImage";
 import { UserSearchModal } from "@/components/UserSearchModal";
 import { LogoutConfirmModal } from "@/components/LogoutConfirmModal";
+import { MangaUploadHost } from "@/features/admin/components/manga/MangaUploadHost";
+import { useMangaUpload } from "@/features/admin/hooks/useMangaUpload";
 
 const navItems = [
   { to: "/", label: "Home" },
@@ -17,6 +19,7 @@ const navItems = [
 
 export function AppLayout() {
   const { role, email, logout } = useAuth();
+  const { job, cancelUpload, closeWizard } = useMangaUpload();
   const meQuery = useQuery({
     queryKey: ["me"],
     queryFn: getMe,
@@ -123,8 +126,18 @@ export function AppLayout() {
       <LogoutConfirmModal
         isOpen={isLogoutConfirmOpen}
         onCancel={() => setIsLogoutConfirmOpen(false)}
-        onConfirm={logout}
+        warning={
+          job.status === "running"
+            ? "Hay una publicación en curso. Si cierras sesión se cancela y puede quedar parcial."
+            : undefined
+        }
+        onConfirm={() => {
+          cancelUpload();
+          closeWizard();
+          logout();
+        }}
       />
+      <MangaUploadHost />
     </div>
   );
 }

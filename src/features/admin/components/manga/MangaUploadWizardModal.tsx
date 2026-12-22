@@ -1,15 +1,7 @@
-import { useState, useRef, ChangeEvent, DragEvent, FormEvent, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useRef, ChangeEvent, DragEvent, useEffect, Fragment } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { MangaKind, Tag, VolumePlan } from "@/types/domain";
-import {
-  createManga,
-  uploadMangaCover,
-  createVolume,
-  uploadVolumeCover,
-  uploadVolumePages,
-  getVolumePlan,
-} from "@/features/manga/api";
-import { createTag, getTags } from "@/features/tags/api";
+import { getVolumePlan } from "@/features/manga/api";
 import { ErrorBox } from "@/components/ErrorBox";
 import {
   parseMangadexFolder,
@@ -19,6 +11,8 @@ import {
   ParsedVolume,
 } from "../../utils/mangadexFolderParser";
 import { buildVolumesFromPlan, chapterRangeLabel } from "../../utils/chapterVolumes";
+import { useMangaUpload, UploadJob } from "../../hooks/useMangaUpload";
+import { UploadCloseConfirm } from "./UploadCloseConfirm";
 
 function describeVolumeStatus(info: NonNullable<ParsedVolume["planInfo"]>): {
   label: string;
@@ -46,24 +40,33 @@ function describeVolumeStatus(info: NonNullable<ParsedVolume["planInfo"]>): {
 }
 
 interface MangaUploadWizardModalProps {
-  isOpen: boolean;
-  onClose: () => void;
   availableTags: Tag[];
-  onCreatedSuccess?: (newMangaId?: string) => void;
 }
 
-type WizardStep = 1 | 2 | 3;
+type WizardStep = 1 | 2;
+
+// What stays behind when a publication stops halfway.
+function describeLeftovers(job: UploadJob): string[] {
+  if (!job.mangaId) {
+    return [
+      "El manga todavía no figura como creado. Aun así, revisa el catálogo: la petición en curso pudo llegar al servidor.",
+      "Las etiquetas nuevas que ya se crearon se quedan.",
+    ];
+  }
+  return [
+    `"${job.title}" ya está creado y visible para los lectores, con ${job.volumesDone} de ${job.volumesTotal} tomos completos.`,
+    "El tomo que se estaba subiendo puede quedar vacío o incompleto, y lo ya subido no se borra.",
+    "No vuelvas a importar la carpeta: crearía un manga duplicado. Sube lo que falta desde su estudio en Admin, o elimínalo y empieza de nuevo.",
+  ];
+}
 
 // Same rule the backend applies when it stores a tag, so the chips show the final name.
 const normalizeGenre = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
 
-export function MangaUploadWizardModal({
-  isOpen,
-  onClose,
-  availableTags,
-  onCreatedSuccess,
-}: MangaUploadWizardModalProps) {
-  const queryClient = useQueryClient();
+export function MangaUploadWizardModal({ availableTags }: MangaUploadWizardModalProps) {
+  const { job, view, focusMangaId, minimizeWizard, closeWizard, startUpload, cancelUpload } =
+    useMangaUpload();
+  const [isConfirmingClose, setIsConfirmingClose] = useState(false);
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [isDraggingFolder, setIsDraggingFolder] = useState(false);
   const [isParsingFolder, setIsParsingFolder] = useState(false);
@@ -89,18 +92,13 @@ export function MangaUploadWizardModal({
   const [volumePlan, setVolumePlan] = useState<VolumePlan | null>(null);
   const planMutation = useMutation({ mutationFn: getVolumePlan });
 
-  // Pipeline execution state in Step 3
-  const [isPublishing, setIsPublishing] = useState(false);
-  const [publishingProgress, setPublishingProgress] = useState(0);
-  const [publishingStage, setPublishingStage] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSuccessComplete, setIsSuccessComplete] = useState(false);
 
   const folderInputRef = useRef<HTMLInputElement>(null);
 
   // Reset state when closed
   useEffect(() => {
-    if (!isOpen) {
+    if (view === "closed") {
       setCurrentStep(1);
       setParsedData(null);
       setKind("MANGA");
@@ -116,15 +114,37 @@ export function MangaUploadWizardModal({
       setMangadexInput("");
       setVolumePlan(null);
       planMutation.reset();
-      setIsPublishing(false);
-      setPublishingProgress(0);
-      setPublishingStage("");
       setErrorMessage(null);
-      setIsSuccessComplete(false);
+      setIsConfirmingClose(false);
     }
-  }, [isOpen]);
+  }, [view]);
 
-  if (!isOpen) return null;
+  // A publication that ends while the wizard is on screen closes it by itself.
+  const closesItself = view === "open" && job.status === "success" && job.mangaId === focusMangaId;
+  useEffect(() => {
+    if (!closesItself) return;
+    const timer = setTimeout(closeWizard, 1800);
+    return () => clearTimeout(timer);
+  }, [closesItself]);
+
+  // The question about cancelling no longer applies once the publication is over.
+  useEffect(() => {
+    if (job.status !== "running" && job.status !== "idle") setIsConfirmingClose(false);
+  }, [job.status]);
+
+  if (view !== "open") return null;
+
+  const isRunning = job.status === "running";
+  const isPublicationStep = job.status !== "idle";
+
+  // Closing throws work away once a folder is loaded or a publication is running, so ask first.
+  const requestClose = () => {
+    if (isRunning || (!isPublicationStep && currentStep === 2)) {
+      setIsConfirmingClose(true);
+    } else {
+      closeWizard();
+    }
+  };
 
   // Asks the backend how the chapters split into volumes, then replaces the volume list with that split.
   // Volumes that are incomplete start unselected: publishing one is the admin's call.
@@ -239,148 +259,26 @@ export function MangaUploadWizardModal({
     }
   };
 
-  // Helper to resolve tag ID or create missing tag in backend
-  const resolveTagId = async (
-    genreName: string,
-    currentTagsMap: Map<string, string>
-  ): Promise<string> => {
-    const normalized = genreName.trim().toLowerCase();
-    if (currentTagsMap.has(normalized)) {
-      return currentTagsMap.get(normalized)!;
-    }
-
-    try {
-      const created = await createTag({ scope: "MANGA", name: genreName.trim() });
-      currentTagsMap.set(normalized, created.id);
-      return created.id;
-    } catch {
-      // If tag already existed or conflict, fetch fresh list
-      const freshTags = await getTags("MANGA");
-      const matched = freshTags.find(
-        (t) => t.name.trim().toLowerCase() === normalized || t.slug.toLowerCase() === normalized
-      );
-      if (matched) {
-        currentTagsMap.set(normalized, matched.id);
-        return matched.id;
-      }
-      throw new Error(`No se pudo crear ni resolver la etiqueta "${genreName}"`);
-    }
-  };
-
-  // Pipeline execution
-  const executeFullPublishPipeline = async () => {
-    setIsPublishing(true);
-    setErrorMessage(null);
-    setIsSuccessComplete(false);
-    setPublishingProgress(5);
-
-    try {
-      // 1. Resolve / Create tags
-      setPublishingStage("1/4: Comprobando y creando etiquetas en base de datos...");
-      const tagsMap = new Map<string, string>();
-      availableTags.forEach((t) => tagsMap.set(t.name.trim().toLowerCase(), t.id));
-
-      const tagIds: string[] = [];
-      for (const genre of genres) {
-        const id = await resolveTagId(genre, tagsMap);
-        if (id && !tagIds.includes(id)) {
-          tagIds.push(id);
-        }
-      }
-      await queryClient.invalidateQueries({ queryKey: ["tags", "MANGA"] });
-      setPublishingProgress(20);
-
-      // 2. Create Manga
-      setPublishingStage(`2/4: Registrando "${title.trim()}" en la biblioteca...`);
-      const createdManga = (await createManga({
-        kind,
-        title: title.trim(),
-        titleKanji: titleKanji.trim() || undefined,
-        author: author.trim() || undefined,
-        description: description.trim() || undefined,
-        tagIds: tagIds.length > 0 ? tagIds : undefined,
-      })) as { id: string };
-
-      const mangaId = createdManga.id;
-      if (!mangaId) throw new Error("No se pudo obtener el ID del manga creado.");
-      setPublishingProgress(35);
-
-      // 3. Upload Manga Cover
-      if (mangaCoverFile) {
-        setPublishingStage("3/4: Subiendo portada principal a Cloudflare R2...");
-        await uploadMangaCover({ mangaId, file: mangaCoverFile });
-      }
-      setPublishingProgress(50);
-
-      // 4. Create Volumes and upload their pages & covers
-      const totalVols = selectedVolumes.length;
-      if (totalVols > 0) {
-        const progressPerVol = 50 / totalVols;
-
-        for (let i = 0; i < totalVols; i++) {
-          const vol = selectedVolumes[i];
-          const volProgressStart = 50 + i * progressPerVol;
-
-          setPublishingStage(
-            `4/4: Procesando Volumen ${vol.volumeNumber} (${i + 1} de ${totalVols}) — ${vol.pageFiles.length} páginas...`
-          );
-
-          // Create volume
-          const createdVol = (await createVolume({
-            mangaId,
-            number: vol.volumeNumber,
-            title: vol.volumeTitle || undefined,
-          })) as { id: string } | undefined;
-
-          const volumeId = createdVol?.id;
-
-          if (volumeId) {
-            // Upload volume cover if available
-            if (vol.coverFile) {
-              await uploadVolumeCover({
-                mangaId,
-                volumeId,
-                file: vol.coverFile,
-              });
-            }
-
-            // Upload volume pages
-            if (vol.pageFiles.length > 0) {
-              await uploadVolumePages({
-                mangaId,
-                volumeId,
-                files: vol.pageFiles,
-              });
-            }
-          }
-
-          setPublishingProgress(Math.round(volProgressStart + progressPerVol));
-        }
-      }
-
-      // Final invalidations
-      await queryClient.invalidateQueries({ queryKey: ["manga-list-admin"] });
-      await queryClient.invalidateQueries({ queryKey: ["manga-volumes", mangaId] });
-      await queryClient.invalidateQueries({ queryKey: ["tags", "MANGA"] });
-
-      setPublishingProgress(100);
-      setPublishingStage("¡Publicación completada con éxito!");
-      setIsSuccessComplete(true);
-
-      setTimeout(() => {
-        setIsPublishing(false);
-        onCreatedSuccess?.(mangaId);
-        onClose();
-      }, 1800);
-    } catch (err: unknown) {
-      setIsPublishing(false);
-      const msg = err instanceof Error ? err.message : "Error inesperado al publicar";
-      setErrorMessage(msg);
-    }
+  const publish = () => {
+    startUpload({
+      kind,
+      title,
+      titleKanji,
+      author,
+      description,
+      genres,
+      availableTags,
+      coverFile: mangaCoverFile,
+      volumes: selectedVolumes,
+    });
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    // A click outside only closes the first step, where there is nothing to lose.
+    <div
+      className="modal-backdrop"
+      onClick={!isPublicationStep && currentStep === 1 ? closeWizard : undefined}
+    >
       <div className="modal-container wizard-modal" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="modal-header">
@@ -390,43 +288,57 @@ export function MangaUploadWizardModal({
               Importa una carpeta estructurada con mangadex-cli (metadata.json, covers y volúmenes)
             </p>
           </div>
-          <button type="button" className="ghost-button btn-xs modal-close-btn" onClick={onClose}>
-            ✕
-          </button>
+          <div className="modal-header-actions">
+            {isPublicationStep && (
+              <button
+                type="button"
+                className="ghost-button btn-xs modal-close-btn"
+                onClick={minimizeWizard}
+                title="Minimizar"
+                aria-label="Minimizar"
+              >
+                —
+              </button>
+            )}
+            <button
+              type="button"
+              className="ghost-button btn-xs modal-close-btn"
+              onClick={requestClose}
+              title="Cerrar"
+              aria-label="Cerrar"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Wizard Steps Indicator */}
         <div className="wizard-steps-bar">
-          <div
-            className={`wizard-step-pill ${
-              currentStep === 1 ? "active" : currentStep > 1 ? "completed" : ""
-            }`}
-          >
-            <span className="step-num">{currentStep > 1 ? "✓" : "1"}</span>
-            <span className="step-label">Seleccionar Carpeta</span>
-          </div>
-          <div className="step-line" />
-          <div
-            className={`wizard-step-pill ${
-              currentStep === 2 ? "active" : currentStep > 2 ? "completed" : ""
-            }`}
-          >
-            <span className="step-num">{currentStep > 2 ? "✓" : "2"}</span>
-            <span className="step-label">Revisar Datos & Tomos</span>
-          </div>
-          <div className="step-line" />
-          <div className={`wizard-step-pill ${currentStep === 3 ? "active" : ""}`}>
-            <span className="step-num">3</span>
-            <span className="step-label">Publicación</span>
-          </div>
+          {["Seleccionar Carpeta", "Revisar Datos & Tomos", "Publicación"].map((label, index) => {
+            const step = index + 1;
+            const activeStep = isPublicationStep ? 3 : currentStep;
+            return (
+              <Fragment key={label}>
+                {index > 0 && <div className="step-line" />}
+                <div
+                  className={`wizard-step-pill ${
+                    activeStep === step ? "active" : activeStep > step ? "completed" : ""
+                  }`}
+                >
+                  <span className="step-num">{activeStep > step ? "✓" : step}</span>
+                  <span className="step-label">{label}</span>
+                </div>
+              </Fragment>
+            );
+          })}
         </div>
 
-        {errorMessage && <ErrorBox error={{ message: errorMessage }} />}
+        {errorMessage && <p className="error-text">{errorMessage}</p>}
 
         {/* Modal Body */}
         <div className="modal-body wizard-body">
           {/* STEP 1: Select Manga Folder */}
-          {currentStep === 1 && (
+          {!isPublicationStep && currentStep === 1 && (
             <div className="wizard-step-content">
               <div
                 className={`mangadex-folder-dropzone ${isDraggingFolder ? "dropzone-active" : ""}`}
@@ -480,7 +392,7 @@ export function MangaUploadWizardModal({
           )}
 
           {/* STEP 2: Review & Edit Metadata & Volumes */}
-          {currentStep === 2 && (
+          {!isPublicationStep && currentStep === 2 && (
             <div className="wizard-step-content">
               <div className="step-split-layout">
                 {/* Left: Metadata form */}
@@ -769,10 +681,10 @@ export function MangaUploadWizardModal({
           )}
 
           {/* STEP 3: Publishing Progress View */}
-          {currentStep === 3 && (
+          {isPublicationStep && (
             <div className="wizard-step-content publishing-step-view">
               <div className="publishing-card card">
-                {isSuccessComplete ? (
+                {job.status === "success" && (
                   <div className="publishing-success-state">
                     <span className="success-icon-large">🎉</span>
                     <h3>¡Manga y Tomos Publicados Exitosamente!</h3>
@@ -780,19 +692,30 @@ export function MangaUploadWizardModal({
                       Se han registrado los metadatos, creado las etiquetas y subido todas las imágenes a Cloudflare R2.
                     </p>
                   </div>
-                ) : (
+                )}
+                {isRunning && (
                   <div className="publishing-progress-state">
                     <div className="spinner-md" />
                     <h3>Procesando y Publicando Contenido</h3>
-                    <p className="publishing-current-stage">{publishingStage}</p>
+                    <p className="publishing-current-stage">{job.stage}</p>
 
                     <div className="progress-bar-track">
-                      <div
-                        className="progress-bar-fill"
-                        style={{ width: `${publishingProgress}%` }}
-                      />
+                      <div className="progress-bar-fill" style={{ width: `${job.progress}%` }} />
                     </div>
-                    <span className="progress-percent-label">{publishingProgress}%</span>
+                    <span className="progress-percent-label">{job.progress}%</span>
+                  </div>
+                )}
+                {(job.status === "error" || job.status === "cancelled") && (
+                  <div className="publishing-progress-state">
+                    <h3>
+                      {job.status === "error" ? "La publicación falló" : "Publicación cancelada"}
+                    </h3>
+                    {job.errorMessage && <p className="error-text">{job.errorMessage}</p>}
+                    <ul className="upload-consequences">
+                      {describeLeftovers(job).map((leftover) => (
+                        <li key={leftover}>{leftover}</li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>
@@ -802,13 +725,13 @@ export function MangaUploadWizardModal({
 
         {/* Modal Footer */}
         <div className="modal-footer">
-          {currentStep === 1 && (
-            <button type="button" className="ghost-button" onClick={onClose}>
+          {!isPublicationStep && currentStep === 1 && (
+            <button type="button" className="ghost-button" onClick={closeWizard}>
               Cancelar
             </button>
           )}
 
-          {currentStep === 2 && (
+          {!isPublicationStep && currentStep === 2 && (
             <>
               <button
                 type="button"
@@ -821,23 +744,63 @@ export function MangaUploadWizardModal({
                 type="button"
                 className="primary-button btn-gold-glow"
                 disabled={!title.trim() || planMutation.isPending}
-                onClick={() => {
-                  setCurrentStep(3);
-                  executeFullPublishPipeline();
-                }}
+                onClick={publish}
               >
                 🚀 Iniciar Publicación Automática ({selectedVolumes.length} Tomos)
               </button>
             </>
           )}
 
-          {currentStep === 3 && isPublishing && (
-            <div className="muted-text text-sm">
-              Por favor espera, subiendo imágenes a Cloudflare R2...
-            </div>
+          {isRunning && (
+            <>
+              <button type="button" className="danger-button" onClick={requestClose}>
+                Cancelar publicación
+              </button>
+              <button type="button" className="secondary-button" onClick={minimizeWizard}>
+                Minimizar y seguir navegando
+              </button>
+            </>
+          )}
+
+          {isPublicationStep && !isRunning && (
+            <button type="button" className="primary-button" onClick={closeWizard}>
+              Cerrar
+            </button>
           )}
         </div>
+
       </div>
+
+      {isConfirmingClose &&
+        (isRunning ? (
+          <UploadCloseConfirm
+            title="¿Cancelar la publicación?"
+            consequences={[
+              "La subida se interrumpe y puede quedar parcial.",
+              ...describeLeftovers(job),
+              "El servidor puede terminar de guardar el envío en curso aunque canceles.",
+            ]}
+            keepLabel="Seguir subiendo"
+            confirmLabel="Cancelar publicación"
+            onKeep={() => setIsConfirmingClose(false)}
+            onConfirm={() => {
+              setIsConfirmingClose(false);
+              cancelUpload();
+            }}
+          />
+        ) : (
+          <UploadCloseConfirm
+            title="¿Descartar esta importación?"
+            consequences={[
+              "Todavía no se ha subido ni publicado nada.",
+              "Se pierden la carpeta seleccionada y los cambios que hiciste en los datos y tomos.",
+            ]}
+            keepLabel="Seguir editando"
+            confirmLabel="Descartar"
+            onKeep={() => setIsConfirmingClose(false)}
+            onConfirm={closeWizard}
+          />
+        ))}
     </div>
   );
 }
