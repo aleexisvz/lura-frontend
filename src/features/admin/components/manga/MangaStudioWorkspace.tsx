@@ -12,6 +12,7 @@ import {
 } from "@/features/manga/api";
 import { VolumePagesUploader } from "./VolumePagesUploader";
 import { ErrorBox } from "@/components/ErrorBox";
+import { ExpandableText } from "@/components/ExpandableText";
 import { DeleteMangaModal } from "./DeleteMangaModal";
 import { getCustomVolumeTitle } from "@/features/manga/volumeLabel";
 
@@ -260,7 +261,7 @@ export function MangaStudioWorkspace({
               {manga.description && (
                 <div className="info-desc">
                   <span className="info-label">Sinopsis:</span>
-                  <p>{manga.description}</p>
+                  <ExpandableText text={manga.description} />
                 </div>
               )}
               <div className="info-tags">
