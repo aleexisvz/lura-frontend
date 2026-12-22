@@ -123,6 +123,7 @@ src/
 ├── lib/
 │   ├── apiClient.ts        # Cliente HTTP centralizado con manejo normalizado de errores
 │   ├── config.ts           # Configuración de variables de entorno del cliente
+│   ├── format.ts           # Abbreviated numbers (k, M) for XP and pages read
 │   ├── jwt.ts              # Decodificación y verificación de expiración de tokens JWT
 │   ├── queryClient.ts      # Instancia y configuración de TanStack Query
 │   └── storage.ts          # Persistencia segura de token en localStorage
@@ -150,7 +151,7 @@ src/
 | `/books` | Autenticado | Catálogo de libros digitales |
 | `/books/:bookId` | Autenticado | Detalle del libro, sinopsis y botón de lectura/reanudación |
 | `/reader/book/:bookId` | Autenticado | Lector EPUB interactivo con modo doble página, temas y notas |
-| `/profile` | Autenticado | Perfil de usuario, nivel de XP, eventos activos e historial de lectura. The reading stats, the recent activity and the reading in progress have Manga, Light Novels and Books tabs. In the stats, reading time and pages are one total, and each tab shows its finished titles and volumes |
+| `/profile` | Autenticado | Perfil de usuario, nivel de XP, eventos activos e historial de lectura. The reading stats, the recent activity and the reading in progress have Manga, Light Novels and Books tabs. In the stats, reading time and pages are one total, and each tab shows its finished titles and volumes. XP and pages read are abbreviated from 1,000 up (3.80k, 23.5k, 1.2M) wherever they are shown |
 | `/admin` | Admin | Panel de carga y administración de mangas, volúmenes y libros EPUB. The upload wizard and the edit form choose the format: Manga or Light Novel. Un manga se puede eliminar desde su estudio ("Zona de peligro"): se pide escribir el título y se restan la XP, el nivel y el tiempo de lectura que generó a cada lector. A long synopsis is collapsed behind "Show more", and a long volume list scrolls inside its own box. The wizard publication runs in the background: it can be minimized to a floating bubble with its progress while the admin browses the app, and cancelled from the wizard. Cancelling or failing halfway keeps what was already saved, and closing or reloading the tab stops the upload (the browser asks first) |
 | `/promote` | Admin | Herramienta para promover usuarios al rol de Administrador |
 

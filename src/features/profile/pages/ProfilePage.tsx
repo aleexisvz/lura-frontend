@@ -7,6 +7,7 @@ import { ProtectedImage } from "@/components/ProtectedImage";
 import { getContinueReading, getReadingStats, getRecentSeries } from "@/features/reading/api";
 import { getMe, getPublicProfile, updateUsername, uploadProfileImage } from "@/features/users/api";
 import { getKindListPath } from "@/features/manga/kind";
+import { formatCompactNumber } from "@/lib/format";
 
 function formatRegistrationDate(createdAt: string): string {
   if (!createdAt) return "Registro: fecha no disponible";
@@ -31,15 +32,6 @@ function formatReadingTime(totalSeconds: number): string {
   if (days > 0) return `${days}d ${hours}h ${minutes}m`;
   if (hours > 0) return `${hours}h ${minutes}m`;
   return `${minutes}m`;
-}
-
-// Abbreviates from 1,000 up (1.98k, 23.5k, 1.2M). Digits are truncated, never
-// rounded up, so the card does not show pages that have not been read yet.
-function formatPageCount(pages: number): string {
-  if (pages < 1_000) return String(pages);
-  if (pages < 10_000) return `${(Math.floor(pages / 10) / 100).toFixed(2)}k`;
-  if (pages < 1_000_000) return `${(Math.floor(pages / 100) / 10).toFixed(1)}k`;
-  return `${(Math.floor(pages / 100_000) / 10).toFixed(1)}M`;
 }
 
 function clampPercent(value: number): number {
@@ -569,7 +561,7 @@ export function ProfilePage() {
                       )}
                     </div>
                     <span style={{ color: "var(--text-muted)" }}>
-                      {statsData.xpInLevel} / {statsData.xpToNextLevel} XP
+                      {formatCompactNumber(statsData.xpInLevel)} / {formatCompactNumber(statsData.xpToNextLevel)} XP
                     </span>
                   </div>
                   <div
@@ -602,7 +594,7 @@ export function ProfilePage() {
                   <div className="stat-kpi-item">
                     <span className="stat-kpi-label">Páginas Leídas</span>
                     <span className="stat-kpi-val">
-                      {formatPageCount(statsData.totalPagesRead)}
+                      {formatCompactNumber(statsData.totalPagesRead)}
                     </span>
                   </div>
                   <div className="stat-kpi-item">
