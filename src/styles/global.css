@@ -2241,6 +2241,39 @@ button.mp-hero-dot.active,
   flex-shrink: 0;
 }
 
+/* Expandable long text */
+.expandable-text p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.expandable-text.is-collapsed p {
+  max-height: 13em;
+  overflow: hidden;
+}
+
+.expandable-text.has-fade p {
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
+}
+
+.expandable-text-toggle {
+  display: block;
+  margin: 0.35rem auto 0;
+  padding: 0.2rem 0.4rem;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.expandable-text-toggle:hover {
+  color: var(--mp-red);
+}
+
 /* Quick Categories Card */
 .mp-tags-card {
   background: var(--bg-card);
