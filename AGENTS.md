@@ -18,6 +18,7 @@ This repository is the **frontend SPA**.
 - Shared components live in `src/components/`.
 - API calls go through `src/lib/apiClient.ts`. Never use raw `fetch` directly.
 - `apiClient` gives up on a request after 15 seconds (uploads are exempt) and throws an `ApiError` with code `TIMEOUT`; a lost connection becomes `NETWORK_ERROR`. TanStack Query does not retry a timeout. Show load errors with `<ErrorBox error={...} onRetry={...} />` so the user can try again.
+- `apiClient` renews the session (`POST /auth/refresh`) before an authenticated request once the token is past half its lifetime. Work that can go a long time without a request, such as a big upload, must call `apiClient.renewSession()` on a timer.
 
 ## Server State
 - Use `useQuery` for all data fetching and `useMutation` for all mutations.
