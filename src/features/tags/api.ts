@@ -17,10 +17,12 @@ export async function getTags(scope: TagScope) {
   return unwrapArray(response).map(adaptTag);
 }
 
-export async function createTag(payload: { scope: TagScope; name: string }) {
+export async function createTag(payload: { scope: TagScope; name: string; signal?: AbortSignal }) {
+  const { signal, ...body } = payload;
   const response = await apiClient.request<unknown>("/tags", {
     method: "POST",
-    body: payload,
+    body,
+    signal,
   });
 
   if (isRecord(response)) {

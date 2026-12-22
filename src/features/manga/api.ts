@@ -251,10 +251,13 @@ export async function createManga(payload: {
   description?: string;
   tagIds?: string[];
   kind?: MangaKind;
+  signal?: AbortSignal;
 }) {
+  const { signal, ...body } = payload;
   return apiClient.request("/manga", {
     method: "POST",
-    body: payload,
+    body,
+    signal,
   });
 }
 
@@ -304,11 +307,17 @@ export async function deleteManga(mangaId: string): Promise<DeleteMangaResult> {
   };
 }
 
-export async function createVolume(payload: { mangaId: string; title?: string; number: number }) {
-  const { mangaId, ...body } = payload;
+export async function createVolume(payload: {
+  mangaId: string;
+  title?: string;
+  number: number;
+  signal?: AbortSignal;
+}) {
+  const { mangaId, signal, ...body } = payload;
   return apiClient.request(`/manga/${mangaId}/volumes`, {
     method: "POST",
     body,
+    signal,
   });
 }
 
@@ -329,6 +338,7 @@ export async function uploadVolumePages(payload: {
   mangaId: string;
   volumeId: string;
   files: File[];
+  signal?: AbortSignal;
 }) {
   const formData = new FormData();
   payload.files.forEach((file) => formData.append("files", file));
@@ -336,16 +346,22 @@ export async function uploadVolumePages(payload: {
   return apiClient.request(`/manga/${payload.mangaId}/volumes/${payload.volumeId}/upload`, {
     method: "POST",
     body: formData,
+    signal: payload.signal,
   });
 }
 
-export async function uploadMangaCover(payload: { mangaId: string; file: File }) {
+export async function uploadMangaCover(payload: {
+  mangaId: string;
+  file: File;
+  signal?: AbortSignal;
+}) {
   const formData = new FormData();
   formData.append("file", payload.file);
 
   return apiClient.request(`/manga/${payload.mangaId}/upload-cover`, {
     method: "POST",
     body: formData,
+    signal: payload.signal,
   });
 }
 
@@ -353,6 +369,7 @@ export async function uploadVolumeCover(payload: {
   mangaId: string;
   volumeId: string;
   file: File;
+  signal?: AbortSignal;
 }) {
   const formData = new FormData();
   formData.append("file", payload.file);
@@ -360,6 +377,7 @@ export async function uploadVolumeCover(payload: {
   return apiClient.request(`/manga/${payload.mangaId}/volumes/${payload.volumeId}/upload-cover`, {
     method: "POST",
     body: formData,
+    signal: payload.signal,
   });
 }
 
