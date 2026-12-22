@@ -107,6 +107,7 @@ src/
 │   ├── AppLayout.tsx       # Layout principal con navegación superior
 │   ├── ProtectedImage.tsx  # Renderizado nativo de imágenes CDN de R2 con fallback
 │   ├── ErrorBox.tsx        # Contenedor reutilizable para errores
+│   ├── ExpandableText.tsx  # Long text with a "Show more" toggle that keeps line breaks
 │   ├── Loading.tsx         # Indicadores visuales de carga
 │   └── SuccessBox.tsx      # Contenedor reutilizable para mensajes de éxito
 ├── features/
@@ -140,7 +141,7 @@ src/
 |---|---|---|
 | `/login` | Público | Formulario de inicio de sesión |
 | `/register` | Público | Formulario de registro de usuario |
-| `/` | Autenticado | Inicio con tarjetas de "Continuar leyendo" y progreso general. Featured titles and recent updates mix manga and light novels (marked Light Novel); the rankings have an LN tab |
+| `/` | Autenticado | Inicio con tarjetas de "Continuar leyendo" y progreso general. Featured titles and recent updates mix manga and light novels (marked Light Novel); the rankings panel is in English and keeps them apart in Manga and Light Novel tabs |
 | `/manga` | Autenticado | Catálogo de mangas con filtros y buscador |
 | `/light-novels` | Autenticado | Light novel catalog. Same list, filters and tags as the manga catalog, without the manga/manhwa type filter |
 | `/light-novels/:mangaId` | Autenticado | Light novel detail: the manga detail page under the Light Novels menu item |
@@ -150,7 +151,7 @@ src/
 | `/books/:bookId` | Autenticado | Detalle del libro, sinopsis y botón de lectura/reanudación |
 | `/reader/book/:bookId` | Autenticado | Lector EPUB interactivo con modo doble página, temas y notas |
 | `/profile` | Autenticado | Perfil de usuario, nivel de XP, eventos activos e historial de lectura. The reading stats, the recent activity and the reading in progress have Manga, Light Novels and Books tabs. In the stats, reading time and pages are one total, and each tab shows its finished titles and volumes |
-| `/admin` | Admin | Panel de carga y administración de mangas, volúmenes y libros EPUB. The upload wizard and the edit form choose the format: Manga or Light Novel. Un manga se puede eliminar desde su estudio ("Zona de peligro"): se pide escribir el título y se restan la XP, el nivel y el tiempo de lectura que generó a cada lector. The wizard publication runs in the background: it can be minimized to a floating bubble with its progress while the admin browses the app, and cancelled from the wizard. Cancelling or failing halfway keeps what was already saved, and closing or reloading the tab stops the upload (the browser asks first) |
+| `/admin` | Admin | Panel de carga y administración de mangas, volúmenes y libros EPUB. The upload wizard and the edit form choose the format: Manga or Light Novel. Un manga se puede eliminar desde su estudio ("Zona de peligro"): se pide escribir el título y se restan la XP, el nivel y el tiempo de lectura que generó a cada lector. A long synopsis is collapsed behind "Show more", and a long volume list scrolls inside its own box. The wizard publication runs in the background: it can be minimized to a floating bubble with its progress while the admin browses the app, and cancelled from the wizard. Cancelling or failing halfway keeps what was already saved, and closing or reloading the tab stops the upload (the browser asks first) |
 | `/promote` | Admin | Herramienta para promover usuarios al rol de Administrador |
 
 ---
