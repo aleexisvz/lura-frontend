@@ -327,6 +327,7 @@
   gap: 0.35rem;
   align-items: center;
   margin-top: 0.2rem;
+  overflow: hidden;
 }
 
 .tag-badge-mini {
@@ -336,6 +337,16 @@
   padding: 0.1rem 0.4rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
+  /* One line always: the badge grows with its text and shortens only if the row is full. */
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag-badge-mini.is-kind,
+.tag-badge-mini-more {
+  flex-shrink: 0;
 }
 
 .tag-badge-mini-more {

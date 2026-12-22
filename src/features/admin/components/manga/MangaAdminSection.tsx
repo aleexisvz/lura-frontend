@@ -163,7 +163,7 @@ export function MangaAdminSection({ tags }: MangaAdminSectionProps) {
                       <span className="catalog-item-author">{manga.author}</span>
                     )}
                     <div className="catalog-item-footer">
-                      {manga.kind === "LIGHT_NOVEL" && <span className="tag-badge-mini">Light Novel</span>}
+                      {manga.kind === "LIGHT_NOVEL" && <span className="tag-badge-mini is-kind">Light Novel</span>}
                       {manga.tags.slice(0, 2).map((t) => (
                         <span key={t.id} className="tag-badge-mini">
                           {t.name}
