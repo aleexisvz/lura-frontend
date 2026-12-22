@@ -1,6 +1,6 @@
 import { PropsWithChildren, createContext, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@/lib/apiClient";
+import { apiClient, ApiError } from "@/lib/apiClient";
 import { publishManga, PublishRequest } from "../utils/publishManga";
 
 export type UploadStatus = "idle" | "running" | "success" | "error" | "cancelled";
@@ -29,6 +29,9 @@ const IDLE_JOB: UploadJob = {
   volumesTotal: 0,
   errorMessage: null,
 };
+
+// How often a running publication checks whether the session needs renewing.
+const SESSION_CHECK_MS = 10_000;
 
 // Everything a new or half-published manga can show up in.
 const AFFECTED_QUERY_KEYS = [
@@ -84,6 +87,13 @@ export function MangaUploadProvider({ children }: PropsWithChildren) {
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
+  }, [isRunning]);
+
+  // Uploading the pages of one volume can outlast the session without any new request to renew it.
+  useEffect(() => {
+    if (!isRunning) return;
+    const timer = window.setInterval(() => void apiClient.renewSession(), SESSION_CHECK_MS);
+    return () => window.clearInterval(timer);
   }, [isRunning]);
 
   const refreshLists = () => {
