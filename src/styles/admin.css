@@ -216,7 +216,7 @@
 
 .manga-studio-split-container {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 400px 1fr;
   gap: 1.5rem;
   align-items: start;
 }
@@ -608,12 +608,14 @@
   flex-direction: column;
   gap: 0.75rem;
   /* Long series scroll inside the list instead of stretching the page. */
-  max-height: min(820px, 80vh);
+  /* About eight collapsed volumes. */
+  max-height: min(44rem, 80vh);
   overflow-y: auto;
   padding-right: 0.35rem;
 }
 
-.volume-accordion-card {
+/* Two classes, so the general .card padding does not win. */
+.volume-accordion-card.card {
   /* Keep each card at full height; the list scrolls instead of squeezing them. */
   flex-shrink: 0;
   padding: 0;
