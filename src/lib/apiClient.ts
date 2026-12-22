@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/lib/config";
-import { getToken } from "@/lib/storage";
+import { tokenNeedsRenewal } from "@/lib/jwt";
+import { getToken, saveToken } from "@/lib/storage";
 import { ApiErrorPayload } from "@/types/api";
 
 type RequestOptions = Omit<RequestInit, "body"> & {
@@ -10,6 +11,7 @@ type RequestOptions = Omit<RequestInit, "body"> & {
 };
 
 type UnauthorizedHandler = () => void;
+type SessionRenewedHandler = (token: string) => void;
 
 export class ApiError extends Error {
   code: string;
@@ -26,6 +28,8 @@ export class ApiError extends Error {
 
 // How long a request may take, response body included, before it is abandoned.
 const REQUEST_TIMEOUT_MS = 15000;
+// Wait before trying to renew the session again after a failed attempt.
+const RENEWAL_RETRY_MS = 10000;
 
 function withTimeout(signal?: AbortSignal | null, timeoutMs = REQUEST_TIMEOUT_MS): AbortSignal {
   const timeout = AbortSignal.timeout(timeoutMs);
@@ -60,9 +64,51 @@ function toRequestError(error: unknown): unknown {
 
 class ApiClient {
   private unauthorizedHandler: UnauthorizedHandler | null = null;
+  private sessionRenewedHandler: SessionRenewedHandler | null = null;
+  private renewal: Promise<void> | null = null;
+  private renewalBlockedUntil = 0;
 
   setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
     this.unauthorizedHandler = handler;
+  }
+
+  setSessionRenewedHandler(handler: SessionRenewedHandler | null) {
+    this.sessionRenewedHandler = handler;
+  }
+
+  /**
+   * Trades the token for a new one when it is close to expiring. Every authenticated request calls
+   * it, so a session in use stays alive; work that can go long without a request calls it on a timer.
+   * It never throws: if the renewal fails, the current token keeps working until it expires.
+   */
+  renewSession(): Promise<void> {
+    const token = getToken();
+    if (!this.renewal && token && tokenNeedsRenewal(token) && Date.now() >= this.renewalBlockedUntil) {
+      this.renewal = this.requestNewToken(token).finally(() => {
+        this.renewal = null;
+      });
+    }
+    return this.renewal ?? Promise.resolve();
+  }
+
+  private async requestNewToken(token: string): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: withTimeout()
+      });
+      if (!response.ok) throw new Error(`Session renewal failed with status ${response.status}`);
+      const { token: renewed } = (await response.json()) as { token: string };
+
+      // The user may have logged out, or in again, while this request was in flight.
+      if (getToken() !== token) return;
+      saveToken(renewed);
+      this.sessionRenewedHandler?.(renewed);
+    } catch {
+      this.renewalBlockedUntil = Date.now() + RENEWAL_RETRY_MS;
+    }
   }
 
   /**
@@ -100,6 +146,7 @@ class ApiClient {
 
   private async execute(path: string, options: RequestOptions): Promise<Response> {
     const { auth = true, body, headers, timeoutMs, ...rest } = options;
+    if (auth) await this.renewSession();
     const token = getToken();
     const finalHeaders = new Headers(headers);
 
@@ -150,6 +197,7 @@ class ApiClient {
 
   async fetchBlob(path: string, options: RequestOptions = {}) {
     const { auth = true, headers, body: _ignoredBody, ...rest } = options;
+    if (auth) await this.renewSession();
     const token = getToken();
     const finalHeaders = new Headers(headers);
 

@@ -2,6 +2,7 @@ import { Role } from "@/types/domain";
 
 type JwtPayload = {
   exp?: number;
+  iat?: number;
   role?: string;
   email?: string;
   sub?: string;
@@ -36,6 +37,17 @@ export function tokenIsExpired(token: string) {
   }
 
   return payload.exp * 1000 <= Date.now();
+}
+
+// True once half of the token's lifetime has passed, while it is still valid.
+export function tokenNeedsRenewal(token: string) {
+  const payload = decodeJwtPayload(token);
+  if (!payload?.exp || !payload.iat) {
+    return false;
+  }
+
+  const remaining = payload.exp * 1000 - Date.now();
+  return remaining > 0 && remaining < ((payload.exp - payload.iat) * 1000) / 2;
 }
 
 export function extractRoleFromToken(token: string): Role {

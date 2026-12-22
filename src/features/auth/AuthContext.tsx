@@ -64,6 +64,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
+    // A renewed token can carry a new role.
+    apiClient.setSessionRenewedHandler(setSession);
+    return () => apiClient.setSessionRenewedHandler(null);
+  }, []);
+
+  useEffect(() => {
     apiClient.setUnauthorizedHandler(() => {
       clearSession();
       navigate("/login", { replace: true });
