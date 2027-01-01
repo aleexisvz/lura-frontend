@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
+import { REGISTRATION_ENABLED } from "@/lib/config";
 import { login } from "@/features/auth/api";
 import { loginSchema } from "@/features/auth/schemas";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -63,9 +64,11 @@ export function LoginPage() {
           {mutation.isPending ? "Ingresando..." : "Ingresar"}
         </button>
       </form>
-      <p className="muted-text">
-        ¿No tenés cuenta? <Link to="/register">Crear cuenta</Link>
-      </p>
+      {REGISTRATION_ENABLED && (
+        <p className="muted-text">
+          ¿No tenés cuenta? <Link to="/register">Crear cuenta</Link>
+        </p>
+      )}
     </section>
   );
 }
