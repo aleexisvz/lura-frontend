@@ -1,6 +1,10 @@
 node_modules
 dist
 .env
+# Editor backup and undo files. Vim writes copies of .env.
+*~
+# Local working roadmap
+ROADMAP.md
 .DS_Store
 *.log
 *.tsbuildinfo
