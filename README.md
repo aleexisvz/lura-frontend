@@ -18,7 +18,7 @@ Frontend web (SPA) para la plataforma **Lura**, una biblioteca digital y lector 
 
 ## Requisitos Previos
 
-- Node.js 18+
+- Node.js 22+ (CI and hosting platforms read the version from `.node-version`)
 - pnpm 11+ (`npm install -g pnpm`; Node 25 and later no longer ship corepack)
 - Servidor `lura-backend` en ejecución (por defecto en `http://localhost:3001`)
 
@@ -33,6 +33,10 @@ VITE_API_BASE_URL=http://localhost:3001
 ```
 
 Si no se especifica, el cliente asumirá `http://localhost:3001`.
+
+`VITE_REGISTRATION_ENABLED=false` hides the sign-up page and its link. It is optional, and only a visual change: the backend rejects new accounts with its own `REGISTRATION_ENABLED`.
+
+Both values are written into the files by `pnpm build`, so changing them needs a new build. Anyone can read them: never put a secret in a `VITE_` variable.
 
 ---
 
@@ -95,6 +99,14 @@ Then open `http://localhost:4173` and check the manifest and service worker in t
 
 ---
 
+## Sleeping Backend
+
+A free host stops the backend after some minutes without requests, and starting it again can take up to a minute. After 10 minutes without an answer (and when the app opens), `apiClient` first waits for `GET /health`, for up to 90 seconds, and then sends the request with its normal 15 second timeout. A notice appears if the wait goes over 2 seconds. If the connection fails at once, the app does not wait and shows the usual error.
+
+`index.html` also asks search engines not to index the app (`noindex`).
+
+---
+
 ## Estructura del Proyecto
 
 ```
@@ -108,6 +120,7 @@ src/
 │   ├── ProtectedImage.tsx  # Renderizado nativo de imágenes CDN de R2 con fallback
 │   ├── ErrorBox.tsx        # Contenedor reutilizable para errores
 │   ├── ExpandableText.tsx  # Long text with a "Show more" toggle that keeps line breaks
+│   ├── ServerWakeNotice.tsx # Notice shown while the backend starts
 │   ├── Loading.tsx         # Indicadores visuales de carga
 │   └── SuccessBox.tsx      # Contenedor reutilizable para mensajes de éxito
 ├── features/
@@ -125,6 +138,7 @@ src/
 │   ├── config.ts           # Configuración de variables de entorno del cliente
 │   ├── format.ts           # Abbreviated numbers (k, M) for XP and pages read
 │   ├── jwt.ts              # Decodificación y verificación de expiración de tokens JWT
+│   ├── serverWake.ts       # Waits for a sleeping backend before sending requests
 │   ├── queryClient.ts      # Instancia y configuración de TanStack Query
 │   └── storage.ts          # Persistencia segura de token en localStorage
 ├── styles/
@@ -141,7 +155,7 @@ src/
 | Ruta | Acceso | Descripción |
 |---|---|---|
 | `/login` | Público | Formulario de inicio de sesión |
-| `/register` | Público | Formulario de registro de usuario |
+| `/register` | Público | Formulario de registro de usuario (removed when `VITE_REGISTRATION_ENABLED=false`) |
 | `/` | Autenticado | Inicio con tarjetas de "Continuar leyendo" y progreso general. Featured titles and recent updates mix manga and light novels (marked Light Novel); the rankings panel is in English and keeps them apart in Manga and Light Novel tabs |
 | `/manga` | Autenticado | Catálogo de mangas con filtros y buscador |
 | `/light-novels` | Autenticado | Light novel catalog. Same list, filters and tags as the manga catalog, without the manga/manhwa type filter |
