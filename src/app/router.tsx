@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { AuthGuard, AdminGuard } from "@/app/route-guards";
+import { REGISTRATION_ENABLED } from "@/lib/config";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
 import { HomePage } from "@/features/reading/pages/HomePage";
@@ -18,7 +19,7 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      {REGISTRATION_ENABLED && <Route path="/register" element={<RegisterPage />} />}
 
       <Route element={<AuthGuard />}>
         <Route element={<AppLayout />}>
