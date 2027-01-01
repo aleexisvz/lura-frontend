@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/lib/config";
 import { tokenNeedsRenewal } from "@/lib/jwt";
+import { ensureServerAwake, markServerAnswered } from "@/lib/serverWake";
 import { getToken, saveToken } from "@/lib/storage";
 import { ApiErrorPayload } from "@/types/api";
 
@@ -146,6 +147,7 @@ class ApiClient {
 
   private async execute(path: string, options: RequestOptions): Promise<Response> {
     const { auth = true, body, headers, timeoutMs, ...rest } = options;
+    await ensureServerAwake();
     if (auth) await this.renewSession();
     const token = getToken();
     const finalHeaders = new Headers(headers);
@@ -182,6 +184,7 @@ class ApiClient {
     } catch (error) {
       throw toRequestError(error);
     }
+    markServerAnswered();
 
     // Notify auth context on 401 to clear local session and trigger login redirect
     if (response.status === 401 && this.unauthorizedHandler) {
@@ -197,6 +200,7 @@ class ApiClient {
 
   async fetchBlob(path: string, options: RequestOptions = {}) {
     const { auth = true, headers, body: _ignoredBody, ...rest } = options;
+    await ensureServerAwake();
     if (auth) await this.renewSession();
     const token = getToken();
     const finalHeaders = new Headers(headers);
@@ -210,6 +214,7 @@ class ApiClient {
       credentials: "include",
       headers: finalHeaders
     });
+    markServerAnswered();
 
     if (response.status === 401 && this.unauthorizedHandler) {
       this.unauthorizedHandler();
