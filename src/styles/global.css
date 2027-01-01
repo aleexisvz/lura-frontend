@@ -5960,3 +5960,23 @@ button.mp-hero-dot.active,
   justify-content: center;
   margin-top: 1.5rem;
 }
+
+/* Shown while a sleeping backend starts. Above the topbar, below the dialogs. */
+.server-wake-notice {
+  position: fixed;
+  top: calc(1rem + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-active);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-modal);
+  color: var(--text-main);
+  font-size: 0.9rem;
+  text-align: center;
+}
